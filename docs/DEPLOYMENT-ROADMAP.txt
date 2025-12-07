@@ -1,0 +1,695 @@
+===============================================================================
+                    KAKUCMS DEPLOYMENT YOL HARITASI
+              Production'a Cikma Rehberi ve Fotograf Depolama
+===============================================================================
+
+ICINDEKILER
+===============================================================================
+1. Deployment Oncesi Checklist
+2. Fotograf/Medya Depolama Seçenekleri
+3. Deployment Senaryolari
+4. Azure App Service Deployment (Onerilen)
+5. Docker ile Deployment
+6. VPS/Cloud Server Deployment
+7. Veritabani Migration
+8. Environment Variables Yapilandirmasi
+9. Domain ve SSL Ayarlari
+10. Monitoring ve Bakım
+
+
+1. DEPLOYMENT ONCESI CHECKLIST
+===============================================================================
+
+MUTLAKA YAPILMASI GEREKENLER:
+-------------------------------------------------------------------------------
+[ ] appsettings.json'daki hassas bilgileri temizlediniz mi?
+[ ] JWT Secret Key production icin degisti mi?
+[ ] Connection string environment variable'a tasindi mi?
+[ ] CORS politikasi production domain'leriyle kisitlandi mi?
+[ ] Rate limiting ayarlari production icin uygun mu?
+[ ] Exception handling production-safe mi?
+[ ] Logging production'a uygun yapilandirildi mi?
+[ ] Database backup stratejisi belirlendi mi?
+[ ] SSL sertifikasi hazir mi?
+[ ] Domain name satin alindi mi?
+
+DOSYA KONTROLLERI:
+-------------------------------------------------------------------------------
+[ ] wwwroot/uploads klasoru olusturuldu mu?
+[ ] .gitignore dosyasinda uploads/ var mi?
+[ ] appsettings.Production.json duzgun yapilandirildi mi?
+[ ] Migration dosyalari production'a hazir mi?
+
+
+2. FOTOGRAF/MEDYA DEPOLAMA SECENEKLERI
+===============================================================================
+
+SECENEK A: LOCAL STORAGE (Basit ama Sinirli)
+-------------------------------------------------------------------------------
+Nasil Calisir:
+  - Dosyalar sunucunun wwwroot/uploads/ klasorune kaydedilir
+  - URL: https://yourdomain.com/uploads/2025/12/file.jpg
+
+AVANTAJLARI:
+  + Basit setup
+  + Ekstra maliyet yok
+  + Hizli erisim
+
+DEZAVANTAJLARI:
+  - Sunucu degisirse dosyalar kaybolur
+  - Backup zorluklari
+  - CDN yok (yavas yukleme)
+  - Olceklendirilemiyor
+
+KULLANIM:
+  Production'da sunucuda wwwroot/uploads klasoru olusturmali
+  Write permission vermeli
+  Duzenli backup almali
+
+KOD (Zaten Mevcut):
+  Dosya kaydediliyor: wwwroot/uploads/2025/12/guid.jpg
+  URL donuyor: /uploads/2025/12/guid.jpg
+
+
+SECENEK B: AZURE BLOB STORAGE (Onerilen - Cloud)
+-------------------------------------------------------------------------------
+Nasil Calisir:
+  - Dosyalar Azure Blob Storage'a yukleniye
+  - URL: https://yourstorageaccount.blob.core.windows.net/media/file.jpg
+
+AVANTAJLARI:
+  + Sinirsiz depolama
+  + Otomatik backup
+  + CDN entegrasyonu (hizli yukleme)
+  + Olceklenebilir
+  + Ucuz (ilk 5GB ucretsiz)
+
+DEZAVANTAJLARI:
+  - Ekstra maliyet (cok dusuk)
+  - Setup biraz daha karmasik
+
+MALIYET:
+  Ilk 5GB:     Ucretsiz
+  50GB:        ~$1/ay
+  500GB:       ~$10/ay
+
+SETUP ADIMLARI:
+
+1. Azure Portal'da Storage Account Olustur:
+   Portal -> Create Resource -> Storage Account
+   Name: kakucmsstorage
+   Region: West Europe
+   Performance: Standard
+   Redundancy: LRS (Local Redundant Storage)
+
+2. Container Olustur:
+   Storage Account -> Containers -> + Container
+   Name: media
+   Public access level: Blob (anonim okuma)
+
+3. Connection String Al:
+   Storage Account -> Access keys -> Connection string
+
+4. NuGet Package Ekle:
+   dotnet add package Azure.Storage.Blobs
+
+5. Kod Degisiklikleri:
+
+Program.cs:
+builder.Services.AddSingleton(x => 
+    new BlobServiceClient(builder.Configuration["AzureStorage:ConnectionString"]));
+
+MediaController.cs'i degistir:
+
+using Azure.Storage.Blobs;
+
+public class MediaController : ControllerBase
+{
+    private readonly BlobServiceClient _blobClient;
+    
+    public MediaController(BlobServiceClient blobClient)
+    {
+        _blobClient = blobClient;
+    }
+    
+    [HttpPost("upload")]
+    public async Task<IActionResult> Upload(IFormFile file)
+    {
+        var containerClient = _blobClient.GetBlobContainerClient("media");
+        
+        var fileName = $"{DateTime.UtcNow:yyyy/MM}/{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+        var blobClient = containerClient.GetBlobClient(fileName);
+        
+        await using var stream = file.OpenReadStream();
+        await blobClient.UploadAsync(stream);
+        
+        var url = blobClient.Uri.ToString();
+        
+        return Ok(new { url, fileName });
+    }
+}
+
+appsettings.Production.json:
+{
+  "AzureStorage": {
+    "ConnectionString": "DefaultEndpointsProtocol=https;AccountName=..."
+  }
+}
+
+
+SECENEK C: AWS S3 (Alternatif Cloud)
+-------------------------------------------------------------------------------
+AVANTAJLARI:
+  + Azure'a benzer avantajlar
+  + CloudFront CDN entegrasyonu
+  + Dunya capinda veri merkezleri
+
+SETUP:
+1. AWS hesabi ac
+2. S3 Bucket olustur
+3. IAM User ve Access Key olustur
+4. NuGet: AWSSDK.S3
+5. Kod degisiklikleri yap
+
+
+SECENEK D: CLOUDINARY (En Kolay Cloud)
+-------------------------------------------------------------------------------
+AVANTAJLARI:
+  + Resim otomatik optimize eder
+  + Otomatik resize/crop
+  + CDN dahil
+  + Basit API
+
+MALIYET:
+  Free Plan: 25GB depolama, 25GB bandwidth/ay
+
+SETUP:
+1. Cloudinary.com'da hesap ac
+2. NuGet: CloudinaryDotNet
+3. 10 satir kod ile entegrasyon
+
+
+HANGISINI SECMELI?
+-------------------------------------------------------------------------------
+Kucuk Proje (< 1000 kullanici):
+  -> Local Storage (wwwroot/uploads)
+
+Orta Proje (1000-10000 kullanici):
+  -> Azure Blob Storage veya Cloudinary
+
+Buyuk Proje (10000+ kullanici):
+  -> Azure Blob Storage + Azure CDN
+
+
+3. DEPLOYMENT SENARYOLARI
+===============================================================================
+
+A. Azure App Service (Onerilen - En Kolay)
+B. Docker Container (Modern)
+C. VPS/Cloud Server (Esneklik)
+D. Shared Hosting (Uygun fiyat)
+
+
+4. AZURE APP SERVICE DEPLOYMENT (ONERILEN)
+===============================================================================
+
+AVANTAJLARI:
+  + Kolay deployment
+  + Otomatik scaling
+  + SSL sertifikasi dahil
+  + CI/CD entegrasyonu
+  + Monitoring dahil
+
+MALIYET:
+  Free Tier:  Ucretsiz (test icin)
+  Basic B1:   ~$13/ay (production)
+  Standard:   ~$55/ay (yuksek trafik)
+
+ADIM 1: AZURE SQL DATABASE OLUSTUR
+-------------------------------------------------------------------------------
+1. Azure Portal -> Create Resource -> SQL Database
+   Database name: KakuCmsDB
+   Server: Yeni server olustur
+   Pricing tier: Basic ($5/ay) veya Standard
+
+2. Firewall ayarlari:
+   Allow Azure services: Yes
+   Client IP ekle
+
+3. Connection String al:
+   SQL Database -> Connection strings -> ADO.NET
+
+
+ADIM 2: APP SERVICE OLUSTUR
+-------------------------------------------------------------------------------
+1. Azure Portal -> Create Resource -> Web App
+   Name: kakucms-api (kakucms-api.azurewebsites.net olacak)
+   Runtime: .NET 8
+   Region: West Europe
+   Pricing: Basic B1
+
+2. Configuration -> Application Settings:
+   Ekle:
+   ConnectionStrings__DefaultConnection = [SQL connection string]
+   Jwt__Key = [guclu-random-key-256-bit]
+   Jwt__Issuer = KakuCms
+   Jwt__Audience = KakuCmsAdmin
+   Jwt__ExpiresMinutes = 30
+   ASPNETCORE_ENVIRONMENT = Production
+
+3. Configuration -> General Settings:
+   Always On: On (surekli calissin)
+
+
+ADIM 3: VISUAL STUDIO'DAN DEPLOY
+-------------------------------------------------------------------------------
+1. Solution Explorer'da KakuCms.WebApi projesine sag tikla
+2. Publish secin
+3. Target: Azure
+4. Specific target: Azure App Service (Windows/Linux)
+5. App Service secin: kakucms-api
+6. Publish tiklayin
+
+ILK DEPLOYMENT SONRASI:
+  URL: https://kakucms-api.azurewebsites.net
+  Swagger: https://kakucms-api.azurewebsites.net/swagger
+  Health: https://kakucms-api.azurewebsites.net/health
+
+
+ADIM 4: DATABASE MIGRATION CALISTIR
+-------------------------------------------------------------------------------
+Yerel terminalden:
+
+dotnet ef database update --project src/Infrastructure/KakuCms.Persistence --startup-project src/Presentation/KakuCms.WebApi --connection "Your_Azure_SQL_Connection_String"
+
+VEYA
+
+Azure App Service -> Console -> CMD:
+cd site\wwwroot
+dotnet KakuCms.WebApi.dll
+
+
+ADIM 5: CUSTOM DOMAIN BAGLAMA (Opsiyonel)
+-------------------------------------------------------------------------------
+1. Domain satin al (GoDaddy, Namecheap, etc.)
+2. App Service -> Custom domains -> Add custom domain
+3. Domain: api.yourdomain.com
+4. DNS ayarlari:
+   Type: CNAME
+   Name: api
+   Value: kakucms-api.azurewebsites.net
+
+5. SSL Sertifikasi:
+   App Service -> TLS/SSL settings -> Add certificate
+   Free App Service Managed Certificate
+
+
+5. DOCKER ILE DEPLOYMENT
+===============================================================================
+
+AVANTAJLARI:
+  + Her yerde calisir
+  + Tutarli environment
+  + Kolay scale
+
+ADIM 1: DOCKERFILE OLUSTUR
+-------------------------------------------------------------------------------
+Proje kok dizinine Dockerfile olustur:
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+EXPOSE 80
+EXPOSE 443
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY ["src/Presentation/KakuCms.WebApi/KakuCms.WebApi.csproj", "Presentation/KakuCms.WebApi/"]
+COPY ["src/Core/KakuCms.Application/KakuCms.Application.csproj", "Core/KakuCms.Application/"]
+COPY ["src/Core/KakuCms.Domain/KakuCms.Domain.csproj", "Core/KakuCms.Domain/"]
+COPY ["src/Infrastructure/KakuCms.Persistence/KakuCms.Persistence.csproj", "Infrastructure/KakuCms.Persistence/"]
+COPY ["src/Infrastructure/KakuCms.Infrastructure/KakuCms.Infrastructure.csproj", "Infrastructure/KakuCms.Infrastructure/"]
+
+RUN dotnet restore "Presentation/KakuCms.WebApi/KakuCms.WebApi.csproj"
+
+COPY src/ .
+WORKDIR "/src/Presentation/KakuCms.WebApi"
+RUN dotnet build "KakuCms.WebApi.csproj" -c Release -o /app/build
+
+FROM build AS publish
+RUN dotnet publish "KakuCms.WebApi.csproj" -c Release -o /app/publish
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "KakuCms.WebApi.dll"]
+
+
+ADIM 2: DOCKER COMPOSE (Database Dahil)
+-------------------------------------------------------------------------------
+docker-compose.yml olustur:
+
+version: '3.8'
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SA_PASSWORD: "YourStrong@Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=db;Database=KakuCmsDB;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True
+      - Jwt__Key=your-secret-key-here-min-32-chars
+      - Jwt__Issuer=KakuCms
+      - Jwt__Audience=KakuCmsAdmin
+    depends_on:
+      - db
+
+volumes:
+  sqldata:
+
+
+ADIM 3: BUILD VE RUN
+-------------------------------------------------------------------------------
+docker-compose build
+docker-compose up -d
+
+API: http://localhost:8080
+Health: http://localhost:8080/health
+
+
+ADIM 4: DOCKER HUB'A PUSH (Opsiyonel)
+-------------------------------------------------------------------------------
+docker build -t yourusername/kakucms-api:latest .
+docker push yourusername/kakucms-api:latest
+
+Herhangi bir sunucuya deploy:
+docker pull yourusername/kakucms-api:latest
+docker run -d -p 80:80 yourusername/kakucms-api:latest
+
+
+6. VPS/CLOUD SERVER DEPLOYMENT
+===============================================================================
+
+UYGUN PLATFORMLAR:
+  - DigitalOcean Droplet ($5/ay)
+  - Linode ($5/ay)
+  - AWS EC2
+  - Azure Virtual Machine
+  - Hetzner Cloud
+
+ORNEK: DIGITALOCEAN DROPLET
+-------------------------------------------------------------------------------
+1. Droplet Olustur:
+   OS: Ubuntu 22.04
+   Plan: Basic $6/ay (1GB RAM)
+   Region: Frankfurt
+
+2. SSH ile Baglan:
+   ssh root@your_server_ip
+
+3. .NET 8 Yukle:
+   wget https://dot.net/v1/dotnet-install.sh
+   chmod +x dotnet-install.sh
+   ./dotnet-install.sh --channel 8.0
+   export PATH=$PATH:$HOME/.dotnet
+
+4. SQL Server Yukle (veya Azure SQL kullan):
+   docker run -e "ACCEPT_EULA=Y" -e "SA_PASSWORD=YourPassword" \
+     -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
+
+5. Projeyi Transfer Et:
+   Yerel bilgisayardan:
+   dotnet publish -c Release -o ./publish
+   scp -r ./publish/* root@your_server_ip:/var/www/kakucms/
+
+6. Nginx Reverse Proxy:
+   apt install nginx
+   nano /etc/nginx/sites-available/kakucms
+
+server {
+    listen 80;
+    server_name api.yourdomain.com;
+    
+    location / {
+        proxy_pass http://localhost:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection keep-alive;
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+
+   ln -s /etc/nginx/sites-available/kakucms /etc/nginx/sites-enabled/
+   nginx -t
+   systemctl restart nginx
+
+7. Systemd Service Olustur:
+   nano /etc/systemd/system/kakucms.service
+
+[Unit]
+Description=KakuCms API
+
+[Service]
+WorkingDirectory=/var/www/kakucms
+ExecStart=/root/.dotnet/dotnet /var/www/kakucms/KakuCms.WebApi.dll
+Restart=always
+RestartSec=10
+Environment=ASPNETCORE_ENVIRONMENT=Production
+
+[Install]
+WantedBy=multi-user.target
+
+   systemctl enable kakucms
+   systemctl start kakucms
+
+8. SSL Sertifikasi (Let's Encrypt):
+   apt install certbot python3-certbot-nginx
+   certbot --nginx -d api.yourdomain.com
+
+
+7. VERITABANI MIGRATION
+===============================================================================
+
+PRODUCTION VERITABANI OLUSTURMA:
+-------------------------------------------------------------------------------
+1. Azure SQL kullaniyorsaniz:
+   Portal'dan database olusturuldu (bkz. Bolum 4)
+
+2. VPS kullaniyorsaniz:
+   SQL Server Docker container (bkz. Bolum 6)
+
+3. Shared hosting kullaniyorsaniz:
+   Hosting panelinden SQL Server database olustur
+
+MIGRATION CALISTIRMA:
+-------------------------------------------------------------------------------
+Yontem 1: Yerel Bilgisayardan:
+dotnet ef database update \
+  --project src/Infrastructure/KakuCms.Persistence \
+  --startup-project src/Presentation/KakuCms.WebApi \
+  --connection "Your_Production_Connection_String"
+
+Yontem 2: Sunucuda:
+cd /var/www/kakucms
+dotnet ef database update
+
+Yontem 3: Uygulama ilk calistiginda otomatik:
+Program.cs'e ekle:
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+
+8. ENVIRONMENT VARIABLES YAPILANDIRMASI
+===============================================================================
+
+AZURE APP SERVICE:
+-------------------------------------------------------------------------------
+Configuration -> Application Settings:
+
+ConnectionStrings__DefaultConnection = Server=...
+Jwt__Key = random-256-bit-key
+Jwt__Issuer = KakuCms
+Jwt__Audience = KakuCmsAdmin
+Jwt__ExpiresMinutes = 30
+AzureStorage__ConnectionString = DefaultEndpointsProtocol=https...
+ASPNETCORE_ENVIRONMENT = Production
+
+
+LINUX SERVER (.env file):
+-------------------------------------------------------------------------------
+/var/www/kakucms/.env:
+
+export ConnectionStrings__DefaultConnection="Server=..."
+export Jwt__Key="..."
+export Jwt__Issuer="KakuCms"
+export Jwt__Audience="KakuCmsAdmin"
+
+Systemd service'e ekle:
+EnvironmentFile=/var/www/kakucms/.env
+
+
+DOCKER:
+-------------------------------------------------------------------------------
+docker-compose.yml icinde environment: altinda
+
+
+9. DOMAIN VE SSL AYARLARI
+===============================================================================
+
+DOMAIN SATIN ALMA:
+-------------------------------------------------------------------------------
+Tavsiye edilen:
+  - Namecheap.com
+  - GoDaddy.com
+  - Domain.com
+
+Ornek: yourdomain.com
+
+
+DNS AYARLARI:
+-------------------------------------------------------------------------------
+A Record (VPS kullaniyorsaniz):
+  Type: A
+  Name: api
+  Value: 123.456.789.0 (server IP)
+  TTL: 3600
+
+CNAME Record (Azure kullaniyorsaniz):
+  Type: CNAME
+  Name: api
+  Value: kakucms-api.azurewebsites.net
+  TTL: 3600
+
+
+SSL SERTIFIKASI:
+-------------------------------------------------------------------------------
+Azure App Service:
+  Otomatik free SSL (bkz. Bolum 4)
+
+VPS:
+  Let's Encrypt (bkz. Bolum 6)
+  certbot --nginx -d api.yourdomain.com
+
+
+10. MONITORING VE BAKIM
+===============================================================================
+
+AZURE MONITORING:
+-------------------------------------------------------------------------------
+1. Application Insights ekle:
+   NuGet: Microsoft.ApplicationInsights.AspNetCore
+   
+   Program.cs:
+   builder.Services.AddApplicationInsightsTelemetry();
+
+2. Azure Portal -> Application Insights:
+   Performance, hatalar, kullanim istatistikleri
+
+
+LOG MONITORING:
+-------------------------------------------------------------------------------
+Serilog zaten aktif.
+
+Azure'da:
+  App Service -> Log stream
+
+VPS'te:
+  tail -f /var/www/kakucms/logs/log-20251206.txt
+
+
+BACKUP STRATEJISI:
+-------------------------------------------------------------------------------
+Database Backup (Azure SQL):
+  Otomatik backup (7-35 gun)
+  Manuel backup: SQL Database -> Restore
+
+Database Backup (VPS):
+  Crontab ile otomatik:
+  0 2 * * * /usr/bin/mysqldump -u root -p KakuCmsDB > /backup/db_$(date +%Y%m%d).sql
+
+Dosya Backup:
+  Azure Blob Storage kullaniyorsaniz otomatik
+  Local storage kullaniyorsaniz wwwroot/uploads/ klasorunu backup alin
+
+
+PERFORMANS OPTIMIZASYONU:
+-------------------------------------------------------------------------------
+1. Response Caching ekle
+2. Azure CDN kullan (statik dosyalar icin)
+3. Database indexleri optimize et
+4. Connection pooling ayarla
+
+
+DEPLOYMENT SONRASI TEST:
+-------------------------------------------------------------------------------
+1. Health check:
+   curl https://api.yourdomain.com/health
+
+2. Swagger:
+   https://api.yourdomain.com/swagger
+
+3. Login test:
+   curl -X POST https://api.yourdomain.com/api/v1/Auth/login \
+     -H "Content-Type: application/json" \
+     -d '{"userName":"admin","password":"pass"}'
+
+4. Performance test:
+   Azure Portal -> Performance testing
+   Veya: k6, JMeter
+
+
+DEPLOYMENT CHECKLIST OZET
+===============================================================================
+[ ] Database olusturuldu ve migration yapildi
+[ ] App Service/Server kuruldu
+[ ] Environment variables ayarlandi
+[ ] CORS production domain'e kisitlandi
+[ ] SSL sertifikasi aktif
+[ ] Health check calisiyor
+[ ] Swagger aciliyor (sadece staging)
+[ ] Login calisıyor
+[ ] Dosya upload calisiyor
+[ ] Backup stratejisi belirlendi
+[ ] Monitoring aktif
+[ ] Custom domain baglandi
+
+
+YARDIMCI LINKLER
+===============================================================================
+Azure Portal:         https://portal.azure.com
+Docker Hub:           https://hub.docker.com
+Let's Encrypt:        https://letsencrypt.org
+Cloudinary:           https://cloudinary.com
+Application Insights: https://docs.microsoft.com/azure/azure-monitor
+
+
+===============================================================================
+                        Son Guncelleme: 2025-12-06
+                    Deployment basariyla tamamlansin!
+===============================================================================
+
+
+
+
+
+
+
+
+

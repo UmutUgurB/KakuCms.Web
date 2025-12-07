@@ -1,0 +1,674 @@
+===============================================================================
+                        KAKUCMS SETTINGS REHBERI
+              Site Ayarlari, Tema, Yorumlar ve Iletisim Yonetimi
+===============================================================================
+
+ICINDEKILER
+===============================================================================
+1. Tema Ayarlari (Renk Yonetimi)
+2. Yorum Ayarlari
+3. Iletisim Ayarlari
+4. Reklam Ayarlari
+5. Ana Sayfa Bolum Ayarlari
+6. Genel Site Ayarlari
+7. Kullanim Ornekleri
+
+
+1. TEMA AYARLARI (RENK YONETIMI)
+===============================================================================
+
+CALISMA DURUMU: AKTIF VE HAZIR
+-------------------------------------------------------------------------------
+
+Endpoint'ler:
+  GET  https://localhost:7001/api/v1/Settings/theme (Public)
+  PUT  https://localhost:7001/api/v1/Settings/theme (Auth Required)
+
+Renk Ayarlari:
+  - Primary Color (Ana renk - butonlar, linkler)
+  - Secondary Color (Ikincil renk - vurgular)
+  - Background Color (Arkaplan rengi)
+  - Text Color (Yazi rengi)
+
+GET REQUEST:
+-------------------------------------------------------------------------------
+curl -X GET https://localhost:7001/api/v1/Settings/theme
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "id": "guid",
+    "primaryColor": "#3B82F6",
+    "secondaryColor": "#8B5CF6",
+    "backgroundColor": "#FFFFFF",
+    "textColor": "#1F2937"
+  },
+  "errors": []
+}
+
+
+PUT REQUEST (Update):
+-------------------------------------------------------------------------------
+curl -X PUT https://localhost:7001/api/v1/Settings/theme \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "primaryColor": "#3B82F6",
+    "secondaryColor": "#8B5CF6",
+    "backgroundColor": "#FFFFFF",
+    "textColor": "#1F2937"
+  }'
+
+Response 204 No Content
+
+JavaScript Ornegi:
+const updateTheme = async (colors) => {
+  const token = localStorage.getItem('token');
+  const response = await fetch('https://localhost:7001/api/v1/Settings/theme', {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      primaryColor: '#3B82F6',
+      secondaryColor: '#8B5CF6',
+      backgroundColor: '#FFFFFF',
+      textColor: '#1F2937'
+    })
+  });
+};
+
+RENK FORMATI:
+  - HEX format: #RRGGBB (ornek: #3B82F6)
+  - 3 karakterli HEX: #RGB (ornek: #FFF)
+  - Alpha kanal: #RRGGBBAA (ornek: #3B82F6CC)
+
+
+2. YORUM AYARLARI
+===============================================================================
+
+CALISMA DURUMU: YENi EKLENDI - HAZIR
+-------------------------------------------------------------------------------
+
+Endpoint'ler:
+  GET  https://localhost:7001/api/v1/Settings/comments (Public)
+  PUT  https://localhost:7001/api/v1/Settings/comments (Auth Required)
+
+Ozellikler:
+  - Yorum sistemini ac/kapat
+  - Onay gerektir (moderasyon)
+  - Anonim yorum izni
+  - Email zorunlu mu?
+  - Cevaplara izin ver
+  - Maksimum yorum derinligi
+  - Google reCAPTCHA entegrasyonu
+
+GET REQUEST:
+-------------------------------------------------------------------------------
+curl -X GET https://localhost:7001/api/v1/Settings/comments
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "id": "guid",
+    "isEnabled": true,
+    "requireApproval": true,
+    "allowAnonymous": false,
+    "requireEmail": true,
+    "allowReplies": true,
+    "maxDepth": 3,
+    "enableRecaptcha": false,
+    "recaptchaSiteKey": null
+  },
+  "errors": []
+}
+
+
+PUT REQUEST (Update):
+-------------------------------------------------------------------------------
+curl -X PUT https://localhost:7001/api/v1/Settings/comments \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "isEnabled": true,
+    "requireApproval": true,
+    "allowAnonymous": false,
+    "requireEmail": true,
+    "allowReplies": true,
+    "maxDepth": 3,
+    "enableRecaptcha": true,
+    "recaptchaSiteKey": "6LexampleXXXXXXXXXXXXXXXXXX",
+    "recaptchaSecretKey": "6LexampleSecretXXXXXXXXXXXX"
+  }'
+
+Response 204 No Content
+
+FRONTEND KULLANIMI:
+const commentSettings = await getCommentSettings();
+
+if (commentSettings.isEnabled) {
+  // Yorum sistemi aktif
+  if (commentSettings.requireApproval) {
+    // Yorumlar onay bekliyor
+    showMessage("Your comment is awaiting moderation");
+  }
+  
+  if (commentSettings.enableRecaptcha) {
+    // reCAPTCHA goster
+    loadRecaptcha(commentSettings.recaptchaSiteKey);
+  }
+}
+
+
+3. ILETISIM AYARLARI
+===============================================================================
+
+CALISMA DURUMU: YENi EKLENDI - HAZIR
+-------------------------------------------------------------------------------
+
+Endpoint'ler:
+  GET  https://localhost:7001/api/v1/Settings/contact (Public)
+  PUT  https://localhost:7001/api/v1/Settings/contact (Auth Required)
+
+Bilgiler:
+  - Email adresi
+  - Telefon numarasi
+  - Adres
+  - Calisma saatleri
+  - Google Maps URL
+  - Sosyal medya linkleri (Facebook, Twitter, Instagram, LinkedIn, YouTube)
+  - Iletisim formu goruntuleme
+
+GET REQUEST:
+-------------------------------------------------------------------------------
+curl -X GET https://localhost:7001/api/v1/Settings/contact
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "id": "guid",
+    "email": "contact@yourdomain.com",
+    "phone": "+90 555 123 4567",
+    "address": "Istanbul, Turkey",
+    "workingHours": "Mon-Fri: 9:00-18:00",
+    "googleMapsUrl": "https://maps.google.com/...",
+    "facebookUrl": "https://facebook.com/yourpage",
+    "twitterUrl": "https://twitter.com/yourhandle",
+    "instagramUrl": "https://instagram.com/yourhandle",
+    "linkedInUrl": "https://linkedin.com/company/yourcompany",
+    "youTubeUrl": "https://youtube.com/@yourchannel",
+    "showContactForm": true
+  },
+  "errors": []
+}
+
+
+PUT REQUEST (Update):
+-------------------------------------------------------------------------------
+curl -X PUT https://localhost:7001/api/v1/Settings/contact \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "contact@yourdomain.com",
+    "phone": "+90 555 123 4567",
+    "address": "Levent, Istanbul, Turkey",
+    "workingHours": "Monday-Friday: 9:00-18:00, Saturday: 10:00-14:00",
+    "googleMapsUrl": "https://maps.google.com/...",
+    "facebookUrl": "https://facebook.com/yourpage",
+    "twitterUrl": "https://twitter.com/yourhandle",
+    "instagramUrl": "https://instagram.com/yourhandle",
+    "linkedInUrl": "https://linkedin.com/company/yourcompany",
+    "youTubeUrl": "https://youtube.com/@yourchannel",
+    "showContactForm": true
+  }'
+
+Response 204 No Content
+
+FRONTEND KULLANIMI:
+const contactSettings = await getContactSettings();
+
+// Footer'da goster
+<footer>
+  <p>Email: {contactSettings.email}</p>
+  <p>Phone: {contactSettings.phone}</p>
+  <p>Address: {contactSettings.address}</p>
+  
+  <div class="social-links">
+    {contactSettings.facebookUrl && <a href={contactSettings.facebookUrl}>Facebook</a>}
+    {contactSettings.twitterUrl && <a href={contactSettings.twitterUrl}>Twitter</a>}
+    {contactSettings.instagramUrl && <a href={contactSettings.instagramUrl}>Instagram</a>}
+  </div>
+  
+  {contactSettings.showContactForm && <ContactForm />}
+</footer>
+
+
+4. REKLAM AYARLARI
+===============================================================================
+
+CALISMA DURUMU: AKTIF VE HAZIR
+-------------------------------------------------------------------------------
+
+Endpoint'ler:
+  GET  https://localhost:7001/api/v1/Settings/ads (Auth Required)
+  PUT  https://localhost:7001/api/v1/Settings/ads (Auth Required)
+
+Ozellikler:
+  - Google Ads entegrasyonu
+  - Script injection (Head/Body)
+
+Request/Response:
+{
+  "isGoogleAdsEnabled": true,
+  "googleAdsClientId": "ca-pub-1234567890",
+  "googleAdsScript": "<script>...</script>"
+}
+
+
+5. ANA SAYFA BOLUM AYARLARI
+===============================================================================
+
+CALISMA DURUMU: AKTIF VE HAZIR
+-------------------------------------------------------------------------------
+
+Endpoint'ler:
+  GET  https://localhost:7001/api/v1/Settings/home-sections (Public)
+  PUT  https://localhost:7001/api/v1/Settings/home-sections (Auth Required)
+
+Ozellikler:
+  - Bolum gorunurlugu (goster/gizle)
+  - Siralama
+
+Response:
+[
+  {
+    "key": "featured-posts",
+    "isVisible": true,
+    "order": 1
+  },
+  {
+    "key": "latest-posts",
+    "isVisible": true,
+    "order": 2
+  },
+  {
+    "key": "popular-posts",
+    "isVisible": false,
+    "order": 3
+  }
+]
+
+
+6. GENEL SITE AYARLARI
+===============================================================================
+
+Entity: SiteSetting (Key-Value Store)
+Kullanim: Ozel ayarlar icin
+
+Ornek kullanim alanlari:
+  - Site Title
+  - Site Description
+  - Logo URL
+  - Favicon URL
+  - Google Analytics ID
+  - Meta Tags
+
+
+7. KULLANIM ORNEKLERI
+===============================================================================
+
+SENARYO 1: SITE TEMASINI DEGISTIR
+-------------------------------------------------------------------------------
+1. Login yap, token al
+2. Yeni renkleri gonder:
+
+PUT /api/v1/Settings/theme
+{
+  "primaryColor": "#3B82F6",    // Mavi
+  "secondaryColor": "#8B5CF6",  // Mor
+  "backgroundColor": "#F9FAFB", // Acik gri
+  "textColor": "#111827"        // Koyu gri
+}
+
+3. Frontend'de GET ile al ve CSS'e uygula:
+
+const theme = await getTheme();
+document.documentElement.style.setProperty('--primary-color', theme.primaryColor);
+document.documentElement.style.setProperty('--secondary-color', theme.secondaryColor);
+
+
+SENARYO 2: YORUM SISTEMINI YAPILANDIR
+-------------------------------------------------------------------------------
+1. Yorum sistemini ac, moderasyon kapat:
+
+PUT /api/v1/Settings/comments
+{
+  "isEnabled": true,
+  "requireApproval": false,      // Otomatik onay
+  "allowAnonymous": true,        // Anonim yorum izni
+  "requireEmail": true,
+  "allowReplies": true,
+  "maxDepth": 3,                 // 3 seviye cevap
+  "enableRecaptcha": false,
+  "recaptchaSiteKey": null,
+  "recaptchaSecretKey": null
+}
+
+2. Frontend'de kontrol et:
+
+const comments = await getCommentSettings();
+if (comments.isEnabled) {
+  showCommentSection();
+  if (!comments.allowAnonymous) {
+    showLoginPrompt();
+  }
+}
+
+
+SENARYO 3: ILETISIM BILGILERINI GUNCELLE
+-------------------------------------------------------------------------------
+PUT /api/v1/Settings/contact
+{
+  "email": "info@yourcompany.com",
+  "phone": "+90 212 123 4567",
+  "address": "Levent Mahallesi, Besiktas, Istanbul",
+  "workingHours": "Pazartesi-Cuma: 09:00-18:00",
+  "googleMapsUrl": "https://maps.google.com/?q=41.0789,29.0098",
+  "facebookUrl": "https://facebook.com/yourcompany",
+  "twitterUrl": "https://twitter.com/yourcompany",
+  "instagramUrl": "https://instagram.com/yourcompany",
+  "linkedInUrl": "https://linkedin.com/company/yourcompany",
+  "youTubeUrl": "https://youtube.com/@yourcompany",
+  "showContactForm": true
+}
+
+
+SENARYO 4: TUM AYARLARI AL (Frontend Initial Load)
+-------------------------------------------------------------------------------
+Promise.all([
+  fetch('/api/v1/Settings/theme'),
+  fetch('/api/v1/Settings/comments'),
+  fetch('/api/v1/Settings/contact'),
+  fetch('/api/v1/Settings/home-sections')
+]).then(async ([theme, comments, contact, homeSections]) => {
+  const themeData = await theme.json();
+  const commentsData = await comments.json();
+  const contactData = await contact.json();
+  const homeSectionsData = await homeSections.json();
+  
+  // Tum ayarlar yuklendi
+  applyTheme(themeData.data);
+  configureComments(commentsData.data);
+  renderFooter(contactData.data);
+  renderHomeSections(homeSectionsData.data);
+});
+
+
+REACT ORNEGI: SETTINGS PROVIDER
+===============================================================================
+
+import React, { createContext, useContext, useEffect, useState } from 'react';
+
+const SettingsContext = createContext(null);
+
+export const SettingsProvider = ({ children }) => {
+  const [settings, setSettings] = useState({
+    theme: null,
+    comments: null,
+    contact: null,
+    loading: true
+  });
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const [themeRes, commentsRes, contactRes] = await Promise.all([
+          fetch('/api/v1/Settings/theme'),
+          fetch('/api/v1/Settings/comments'),
+          fetch('/api/v1/Settings/contact')
+        ]);
+
+        const theme = await themeRes.json();
+        const comments = await commentsRes.json();
+        const contact = await contactRes.json();
+
+        setSettings({
+          theme: theme.data,
+          comments: comments.data,
+          contact: contact.data,
+          loading: false
+        });
+
+        // Apply theme to CSS
+        if (theme.data) {
+          document.documentElement.style.setProperty(
+            '--primary-color', theme.data.primaryColor
+          );
+          document.documentElement.style.setProperty(
+            '--secondary-color', theme.data.secondaryColor
+          );
+        }
+      } catch (error) {
+        console.error('Failed to load settings', error);
+      }
+    };
+
+    loadSettings();
+  }, []);
+
+  return (
+    <SettingsContext.Provider value={settings}>
+      {!settings.loading && children}
+    </SettingsContext.Provider>
+  );
+};
+
+export const useSettings = () => useContext(SettingsContext);
+
+// Kullanim:
+const Footer = () => {
+  const { contact } = useSettings();
+  
+  return (
+    <footer>
+      <p>{contact.email}</p>
+      <p>{contact.phone}</p>
+      <SocialLinks urls={contact} />
+    </footer>
+  );
+};
+
+
+VUE.JS ORNEGI: SETTINGS COMPOSABLE
+===============================================================================
+
+// composables/useSettings.js
+import { ref, onMounted } from 'vue';
+
+export function useSettings() {
+  const theme = ref(null);
+  const comments = ref(null);
+  const contact = ref(null);
+  const loading = ref(true);
+
+  const loadSettings = async () => {
+    try {
+      const [themeRes, commentsRes, contactRes] = await Promise.all([
+        fetch('/api/v1/Settings/theme'),
+        fetch('/api/v1/Settings/comments'),
+        fetch('/api/v1/Settings/contact')
+      ]);
+
+      theme.value = (await themeRes.json()).data;
+      comments.value = (await commentsRes.json()).data;
+      contact.value = (await contactRes.json()).data;
+
+      applyTheme(theme.value);
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const applyTheme = (themeData) => {
+    if (themeData) {
+      document.documentElement.style.setProperty(
+        '--primary-color', themeData.primaryColor
+      );
+      document.documentElement.style.setProperty(
+        '--secondary-color', themeData.secondaryColor
+      );
+    }
+  };
+
+  onMounted(() => {
+    loadSettings();
+  });
+
+  return { theme, comments, contact, loading };
+}
+
+
+CSS ORNEGI: TEMA RENKLERINI KULLANMA
+===============================================================================
+
+:root {
+  --primary-color: #3B82F6;
+  --secondary-color: #8B5CF6;
+  --background-color: #FFFFFF;
+  --text-color: #1F2937;
+}
+
+button {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+a {
+  color: var(--primary-color);
+}
+
+.highlight {
+  background-color: var(--secondary-color);
+}
+
+
+ADMIN PANEL ORNEGI: RENK SECICI
+===============================================================================
+
+<template>
+  <div class="theme-settings">
+    <h2>Theme Settings</h2>
+    
+    <div class="color-picker">
+      <label>Primary Color:</label>
+      <input type="color" v-model="theme.primaryColor" />
+      <span>{{ theme.primaryColor }}</span>
+    </div>
+    
+    <div class="color-picker">
+      <label>Secondary Color:</label>
+      <input type="color" v-model="theme.secondaryColor" />
+      <span>{{ theme.secondaryColor }}</span>
+    </div>
+    
+    <div class="color-picker">
+      <label>Background Color:</label>
+      <input type="color" v-model="theme.backgroundColor" />
+      <span>{{ theme.backgroundColor }}</span>
+    </div>
+    
+    <div class="color-picker">
+      <label>Text Color:</label>
+      <input type="color" v-model="theme.textColor" />
+      <span>{{ theme.textColor }}</span>
+    </div>
+    
+    <button @click="saveTheme">Save Theme</button>
+  </div>
+</template>
+
+<script setup>
+const saveTheme = async () => {
+  const token = localStorage.getItem('token');
+  await fetch('/api/v1/Settings/theme', {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(theme.value)
+  });
+  
+  alert('Theme saved successfully!');
+};
+</script>
+
+
+MIGRATION GEREKLI MI?
+===============================================================================
+
+EVET! Yeni tablolar eklendi:
+  - CommentSettings
+  - ContactSettings
+
+Migration olustur:
+cd src/Presentation/KakuCms.WebApi
+dotnet ef migrations add AddCommentAndContactSettings --project ../../Infrastructure/KakuCms.Persistence
+dotnet ef database update
+
+
+TUM SETTINGS ENDPOINT'LERI OZET
+===============================================================================
+
+Public Endpoints (Frontend'den erisilebilir):
+  GET  /api/v1/Settings/theme
+  GET  /api/v1/Settings/comments
+  GET  /api/v1/Settings/contact
+  GET  /api/v1/Settings/home-sections
+
+Protected Endpoints (Admin panel icin):
+  PUT  /api/v1/Settings/theme
+  PUT  /api/v1/Settings/comments
+  PUT  /api/v1/Settings/contact
+  PUT  /api/v1/Settings/ads
+  PUT  /api/v1/Settings/home-sections
+
+
+FRONTEND DEVELOPER ICIN IPUCLARI
+===============================================================================
+
+1. SAYFA YUKLEME SIRASINDA:
+   - Tum ayarlari yukle (Promise.all)
+   - Theme renklerini CSS'e uygula
+   - Contact bilgilerini store'a kaydet
+
+2. ADMIN PANEL:
+   - Renk secici component'leri kullan
+   - Degisiklikleri gercek zamanli onizle
+   - Kaydet butonuyla PUT request gonder
+
+3. YORUM SISTEMI:
+   - Settings'e gore form goruntule
+   - Recaptcha varsa yukle
+   - Moderasyon mesaji goster
+
+4. FOOTER/CONTACT PAGE:
+   - Contact settings'den bilgileri al
+   - Sosyal medya ikonlarini render et
+   - Google Maps embed et
+
+
+===============================================================================
+                        Son Guncelleme: 2025-12-06
+                              Version: 1.0.0
+===============================================================================
+
+
+
+
+
+

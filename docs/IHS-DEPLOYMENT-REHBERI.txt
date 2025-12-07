@@ -1,0 +1,565 @@
+===============================================================================
+                    IHS HOSTING DEPLOYMENT REHBERI
+              api.kakucms.com Subdomain Yapilandirmasi ile
+===============================================================================
+
+ICINDEKILER
+===============================================================================
+1. Deployment Oncesi Hazirlik
+2. Projeyi Publish Etme
+3. IHS Panel'e Yükleme
+4. Domain ve Subdomain Yapilandirmasi
+5. IIS Yapilandirmasi
+6. Database Ayarlari
+7. SSL Sertifikasi
+8. Test ve Kontrol
+
+
+1. DEPLOYMENT ONCESI HAZIRLIK
+===============================================================================
+
+GEREKSINIMLER:
+-------------------------------------------------------------------------------
+[ ] IHS hosting hesabı aktif
+[ ] Domain name (kakucms.com) IHS'e bagli
+[ ] FTP/cPanel/Plesk erisim bilgileri
+[ ] SQL Server database olusturulmus
+[ ] Connection string bilgisi
+[ ] JWT secret key hazir (min 32 karakter)
+
+KONTROL LISTESI:
+-------------------------------------------------------------------------------
+[ ] .NET 8.0 destekleniyor mu? (IHS'e sorun)
+[ ] SQL Server database limiti ne kadar?
+[ ] wwwroot klasorune write permission var mi?
+
+
+2. PROJEYI PUBLISH ETME
+===============================================================================
+
+ADIM 1: PROJE KOKUNDE CALISTIR
+-------------------------------------------------------------------------------
+cd C:\Users\umutu\source\repos\KakuCms.Web
+
+ADIM 2: RELEASE MODDA PUBLISH ET
+-------------------------------------------------------------------------------
+dotnet publish src/Presentation/KakuCms.WebApi/KakuCms.WebApi.csproj ^
+    -c Release ^
+    -o ./publish ^
+    --self-contained false ^
+    -r win-x64
+
+NOT: Windows'ta ^ kullanın, Linux/Mac'te \ kullanın
+
+ADIM 3: PUBLISH KLASORUNU KONTROL ET
+-------------------------------------------------------------------------------
+publish klasorunde su dosyalar olmali:
+- KakuCms.WebApi.dll
+- appsettings.json
+- appsettings.Production.json
+- Tüm .dll dosyalari
+- wwwroot klasoru (bos olabilir)
+
+ADIM 4: WWWROOT KLASORUNU OLUSTUR
+-------------------------------------------------------------------------------
+publish klasorunde:
+mkdir wwwroot
+mkdir wwwroot\uploads
+
+ADIM 5: WEB.CONFIG DOSYASI OLUSTUR (IIS Icin)
+-------------------------------------------------------------------------------
+publish klasorune web.config dosyasi olustur:
+
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <location path="." inheritInChildApplications="false">
+    <system.webServer>
+      <handlers>
+        <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
+      </handlers>
+      <aspNetCore processPath="dotnet" 
+                  arguments=".\KakuCms.WebApi.dll" 
+                  stdoutLogEnabled="true" 
+                  stdoutLogFile=".\logs\stdout" 
+                  hostingModel="inprocess">
+        <environmentVariables>
+          <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
+        </environmentVariables>
+      </aspNetCore>
+      <defaultDocument>
+        <files>
+          <clear />
+        </files>
+      </defaultDocument>
+      <httpErrors errorMode="Detailed" />
+    </system.webServer>
+  </location>
+</configuration>
+
+ADIM 6: APPSETTINGS.PRODUCTION.JSON GUNCELLE
+-------------------------------------------------------------------------------
+publish/appsettings.Production.json dosyasini ac ve guncelle:
+
+{
+  "_comment": "Production settings - IHS Hosting",
+  "ConnectionStrings": {
+    "DefaultConnection": "IHS_CONNECTION_STRING_BURAYA_GELECEK"
+  },
+  "Jwt": {
+    "Issuer": "KakuCms",
+    "Audience": "KakuCmsAdmin",
+    "Key": "IHS_PANELDEN_ENVIRONMENT_VARIABLE_OLARAK_AYARLANACAK",
+    "ExpiresMinutes": 30
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "https://kakucms.com",
+      "https://www.kakucms.com",
+      "https://api.kakucms.com"
+    ]
+  },
+  "AllowedHosts": "*"
+}
+
+NOT: Connection string ve JWT Key'i IHS panelden environment variable olarak ayarlayacagiz.
+
+ADIM 7: ZIP OLUSTUR
+-------------------------------------------------------------------------------
+publish klasorunun icindeki tum dosyalari zip'le:
+- publish klasorune sag tikla
+- "Send to" -> "Compressed (zipped) folder"
+- Dosya adi: KakuCms-API.zip
+
+
+3. IHS PANEL'E YUKLEME
+===============================================================================
+
+ADIM 1: IHS PANEL'E GIRIS YAP
+-------------------------------------------------------------------------------
+- IHS web sitesine giris yapin
+- Plesk veya cPanel'e giris yapin (IHS size hangisini verdi?)
+
+ADIM 2: FTP ERISIMI AYARLA (OPSIYONEL)
+-------------------------------------------------------------------------------
+Eger FileZilla gibi FTP client kullanacaksaniz:
+- FTP Host: ftp.kakucms.com (veya IHS'in verdigi)
+- FTP User: IHS'den alinan kullanici adi
+- FTP Password: IHS'den alinan sifre
+- Port: 21
+
+ADIM 3: DOSYALARI YUKLE
+-------------------------------------------------------------------------------
+
+YONTEM A: FILE MANAGER ILE (ONERILEN)
+-------------------------------------------------------------------------------
+1. IHS Panel -> File Manager
+2. httpdocs veya public_html klasorune git
+3. Mevcut dosyalari sil (varsa)
+4. Upload butonuna tikla
+5. KakuCms-API.zip dosyasini sec ve yukle
+6. Zip dosyasina sag tik -> Extract
+7. Zip dosyasini sil
+
+YONTEM B: FTP ILE
+-------------------------------------------------------------------------------
+1. FileZilla'yi ac
+2. IHS FTP bilgileriyle baglan
+3. httpdocs veya public_html klasorune git
+4. publish klasorundeki tum dosyalari surukle-birak
+5. Upload tamamlanana kadar bekle
+
+ADIM 4: KLASOR YAPISINI KONTROL ET
+-------------------------------------------------------------------------------
+httpdocs (veya public_html) klasorunde su dosyalar olmali:
+- KakuCms.WebApi.dll
+- web.config
+- appsettings.json
+- appsettings.Production.json
+- wwwroot/
+  - uploads/
+
+
+4. DOMAIN VE SUBDOMAIN YAPILANDIRMASI
+===============================================================================
+
+ADIM 1: SUBDOMAIN OLUSTUR (IHS PANEL)
+-------------------------------------------------------------------------------
+1. IHS Panel -> Domains -> kakucms.com
+2. Subdomains veya Add Subdomain secenegine tikla
+3. Subdomain adi: api
+4. Document Root: httpdocs (veya mevcut klasor)
+5. Create/Add butonuna tikla
+
+SONUC: api.kakucms.com subdomain'i olusturuldu
+
+ADIM 2: DNS AYARLARI (IHS PANEL)
+-------------------------------------------------------------------------------
+IHS Panel -> DNS Settings veya DNS Management:
+
+A RECORD EKLE:
+-------------------------------------------------------------------------------
+Type: A
+Name: api
+Value: IHS'in verdigi IP adresi (veya @ ile ayni IP)
+TTL: 3600
+
+VEYA CNAME RECORD:
+-------------------------------------------------------------------------------
+Type: CNAME
+Name: api
+Value: kakucms.com (veya IHS'in verdigi hostname)
+TTL: 3600
+
+NOT: IHS genelde otomatik olusturur, kontrol edin.
+
+ADIM 3: DNS PROPAGATION BEKLE
+-------------------------------------------------------------------------------
+DNS degisiklikleri 5 dakika - 48 saat arasi yayilabilir.
+Genelde 15-30 dakika icinde calisir.
+
+KONTROL:
+-------------------------------------------------------------------------------
+Windows PowerShell:
+nslookup api.kakucms.com
+
+Veya online: https://dnschecker.org
+
+
+5. IIS YAPILANDIRMASI
+===============================================================================
+
+ADIM 1: APPLICATION POOL AYARLA (IHS PANEL)
+-------------------------------------------------------------------------------
+IHS Panel -> Websites & Domains -> api.kakucms.com -> ASP.NET Settings:
+
+Application Pool Ayarlari:
+- .NET CLR Version: No Managed Code (veya en yuksek versiyon)
+- Pipeline Mode: Integrated
+- Start Mode: AlwaysRunning
+- Idle Timeout: 0 (surekli calissin)
+
+ADIM 2: DEFAULT DOCUMENT AYARLA
+-------------------------------------------------------------------------------
+IHS Panel -> Websites & Domains -> api.kakucms.com -> Hosting Settings:
+
+Default Documents:
+- index.html'i kaldir (varsa)
+- API icin default document gerekmez
+
+ADIM 3: ERROR PAGES AYARLA (OPSIYONEL)
+-------------------------------------------------------------------------------
+IHS Panel -> Error Pages:
+- 404 -> Custom error page (opsiyonel)
+
+
+6. DATABASE AYARLARI
+===============================================================================
+
+ADIM 1: SQL SERVER DATABASE OLUSTUR (IHS PANEL)
+-------------------------------------------------------------------------------
+1. IHS Panel -> Databases -> Add Database
+2. Database Name: KakuCmsDB (veya istediginiz isim)
+3. Database User: KakuCmsUser (veya istediginiz isim)
+4. Password: Guclu bir sifre secin
+5. Create Database
+
+ADIM 2: CONNECTION STRING AL
+-------------------------------------------------------------------------------
+IHS Panel -> Databases -> KakuCmsDB -> Connection Strings:
+
+SQL Server Connection String ornegi:
+Server=localhost;Database=KakuCmsDB;User Id=KakuCmsUser;Password=YourPassword;TrustServerCertificate=True;MultipleActiveResultSets=true
+
+VEYA
+
+Server=IHS_SERVER_NAME;Database=KakuCmsDB;User Id=KakuCmsUser;Password=YourPassword;TrustServerCertificate=True
+
+ADIM 3: CONNECTION STRING'I ENVIRONMENT VARIABLE OLARAK AYARLA
+-------------------------------------------------------------------------------
+IHS Panel -> Websites & Domains -> api.kakucms.com -> Environment Variables:
+
+Yeni Environment Variable Ekle:
+Name: ConnectionStrings__DefaultConnection
+Value: [Yukaridaki connection string]
+
+ADIM 4: DATABASE MIGRATION CALISTIR
+-------------------------------------------------------------------------------
+
+YONTEM 1: YEREL BILGISAYARDAN (ONERILEN)
+-------------------------------------------------------------------------------
+Yerel bilgisayarinizda:
+cd C:\Users\umutu\source\repos\KakuCms.Web
+
+dotnet ef database update ^
+    --project src/Infrastructure/KakuCms.Persistence ^
+    --startup-project src/Presentation/KakuCms.WebApi ^
+    --connection "IHS_CONNECTION_STRING_BURAYA"
+
+YONTEM 2: PROGRAM.CS'DE OTOMATIK (ZATEN VAR)
+-------------------------------------------------------------------------------
+Program.cs'de otomatik migration kodu var.
+Ilk calistirmada otomatik migration yapilacak.
+
+ADIM 5: MIGRATION KONTROL ET
+-------------------------------------------------------------------------------
+IHS Panel -> Databases -> KakuCmsDB -> phpMyAdmin (veya SQL Management Studio):
+- Tablolar olusturulmus mu kontrol et
+- __EFMigrationsHistory tablosu var mi?
+
+
+7. ENVIRONMENT VARIABLES AYARLAMA
+===============================================================================
+
+IHS Panel -> Websites & Domains -> api.kakucms.com -> Environment Variables:
+
+ASPNETCORE_ENVIRONMENT = Production
+
+ConnectionStrings__DefaultConnection = Server=localhost;Database=KakuCmsDB;User Id=KakuCmsUser;Password=YourPassword;TrustServerCertificate=True
+
+Jwt__Key = your-super-secret-256-bit-key-min-32-chars-required-here
+
+Jwt__Issuer = KakuCms
+
+Jwt__Audience = KakuCmsAdmin
+
+Jwt__ExpiresMinutes = 30
+
+Cors__AllowedOrigins__0 = https://kakucms.com
+Cors__AllowedOrigins__1 = https://www.kakucms.com
+Cors__AllowedOrigins__2 = https://api.kakucms.com
+
+NOT: Environment variable'larda __ (cift underscore) kullanilir.
+     appsettings.json'da : (iki nokta) kullanilir.
+
+
+8. SSL SERTIFIKASI
+===============================================================================
+
+ADIM 1: LET'S ENCRYPT SSL EKLE (UCRETSIZ)
+-------------------------------------------------------------------------------
+IHS Panel -> Websites & Domains -> api.kakucms.com -> SSL/TLS Settings:
+
+1. Let's Encrypt secenegini sec
+2. Domain: api.kakucms.com
+3. Email: your-email@example.com
+4. Install/Get Certificate butonuna tikla
+5. SSL sertifikasi otomatik kurulur
+
+ADIM 2: HTTPS YONLENDIRME AYARLA
+-------------------------------------------------------------------------------
+IHS Panel -> SSL/TLS Settings:
+- Force HTTPS: Yes (aktif et)
+- HTTP -> HTTPS yonlendirme otomatik yapilir
+
+ADIM 3: SSL SERTIFIKASI KONTROL ET
+-------------------------------------------------------------------------------
+Tarayicida: https://api.kakucms.com
+- Kilit ikonu gorunmeli
+- "Secure" yazmali
+
+
+9. WWWROOT UPLOADS KLASORU AYARLARI
+===============================================================================
+
+ADIM 1: UPLOADS KLASORUNU OLUSTUR
+-------------------------------------------------------------------------------
+IHS Panel -> File Manager:
+1. httpdocs/wwwroot klasorune git
+2. uploads klasorunu olustur (yoksa)
+
+ADIM 2: WRITE PERMISSION VER
+-------------------------------------------------------------------------------
+IHS Panel -> File Manager:
+1. wwwroot/uploads klasorune sag tik
+2. Change Permissions veya File Permissions
+3. Permissions: 755 veya 777 (write icin)
+4. Apply
+
+VEYA
+
+IHS Panel -> Websites & Domains -> api.kakucms.com -> Permissions:
+- wwwroot/uploads klasorune write permission ver
+
+
+10. TEST VE KONTROL
+===============================================================================
+
+ADIM 1: API'YI TEST ET
+-------------------------------------------------------------------------------
+Tarayicida veya Postman'de:
+
+Health Check:
+https://api.kakucms.com/health
+
+Swagger (Development'ta):
+https://api.kakucms.com/swagger
+
+API Endpoint:
+https://api.kakucms.com/api/v1/posts
+
+ADIM 2: LOGLARI KONTROL ET
+-------------------------------------------------------------------------------
+IHS Panel -> File Manager -> logs klasoru:
+- stdout_*.log dosyalarini kontrol et
+- Hata var mi bak
+
+ADIM 3: DATABASE BAGLANTISINI TEST ET
+-------------------------------------------------------------------------------
+https://api.kakucms.com/health endpoint'ine istek at:
+- Database health check calisiyor mu?
+- Response'da "Healthy" gorunmeli
+
+ADIM 4: AUTHENTICATION TEST ET
+-------------------------------------------------------------------------------
+Postman veya Swagger'da:
+1. POST https://api.kakucms.com/api/v1/auth/login
+2. Username ve password gonder
+3. Token al
+4. Token ile protected endpoint'lere istek at
+
+
+11. SORUN GIDERME
+===============================================================================
+
+SORUN: 500 Internal Server Error
+COZUM:
+- IHS Panel -> logs klasorune bak
+- stdout_*.log dosyasini kontrol et
+- web.config dosyasi var mi?
+- .NET 8.0 destekleniyor mu?
+
+SORUN: Database baglanamiyor
+COZUM:
+- Connection string dogru mu?
+- Database user password dogru mu?
+- Firewall ayarlari kontrol et
+- TrustServerCertificate=True ekle
+
+SORUN: api.kakucms.com acilmiyor
+COZUM:
+- DNS propagation bekle (15-30 dakika)
+- nslookup api.kakucms.com ile DNS kontrol et
+- IHS Panel'de subdomain olusturulmus mu?
+
+SORUN: Media upload calismiyor
+COZUM:
+- wwwroot/uploads klasoru var mi?
+- Write permission var mi?
+- Klasor yolu dogru mu?
+
+SORUN: CORS hatasi
+COZUM:
+- Environment variable'da Cors__AllowedOrigins dogru mu?
+- Frontend domain'i AllowedOrigins'de var mi?
+
+
+12. PRODUCTION CHECKLIST
+===============================================================================
+
+DEPLOYMENT:
+[ ] Proje publish edildi
+[ ] Dosyalar IHS'e yuklendi
+[ ] web.config dosyasi eklendi
+[ ] wwwroot/uploads klasoru olusturuldu
+
+DOMAIN:
+[ ] api.kakucms.com subdomain olusturuldu
+[ ] DNS kayitlari yapildi
+[ ] DNS propagation tamamlandi
+
+DATABASE:
+[ ] SQL Server database olusturuldu
+[ ] Connection string environment variable'a eklendi
+[ ] Migration calistirildi
+[ ] Database tablolari olusturuldu
+
+SECURITY:
+[ ] SSL sertifikasi kuruldu
+[ ] HTTPS zorunlu yapildi
+[ ] JWT Key environment variable'a eklendi
+[ ] CORS ayarlari yapildi
+
+TEST:
+[ ] Health check calisiyor
+[ ] API endpoint'leri erisilebilir
+[ ] Authentication calisiyor
+[ ] Media upload calisiyor
+
+
+13. FRONTEND ENTEGRASYONU
+===============================================================================
+
+Frontend'den API'ye istek atma ornegi:
+
+JavaScript/Fetch:
+-------------------------------------------------------------------------------
+const API_BASE_URL = 'https://api.kakucms.com/api/v1';
+
+// Login
+const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    username: 'admin',
+    password: 'password'
+  })
+});
+
+const data = await response.json();
+const token = data.token;
+
+// Protected endpoint
+const postsResponse = await fetch(`${API_BASE_URL}/posts`, {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+Axios:
+-------------------------------------------------------------------------------
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: 'https://api.kakucms.com/api/v1',
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Login
+const loginResponse = await api.post('/auth/login', {
+  username: 'admin',
+  password: 'password'
+});
+
+api.defaults.headers.common['Authorization'] = `Bearer ${loginResponse.data.token}`;
+
+// Protected endpoint
+const posts = await api.get('/posts');
+
+
+14. GUNCELLEME (UPDATE) YAPMA
+===============================================================================
+
+Yeni versiyon deploy etmek icin:
+
+1. Yerel bilgisayarda projeyi guncelle
+2. dotnet publish ile yeni versiyonu olustur
+3. IHS Panel -> File Manager
+4. Eski dosyalari yedekle (opsiyonel)
+5. Yeni dosyalari yukle (eski dosyalarin uzerine yaz)
+6. Application Pool'u restart et (IHS Panel -> Application Pool -> Restart)
+
+
+SON NOTLAR
+===============================================================================
+- Environment variable'lar IHS panelden ayarlanir
+- Connection string ve JWT Key asla kod'a commit etmeyin
+- Regular backup alin (database ve wwwroot/uploads)
+- Log dosyalarini duzenli kontrol edin
+- SSL sertifikasi otomatik yenilenir (Let's Encrypt)
+
+IYI SANSILAR!
+

@@ -1,0 +1,1106 @@
+====================================
+API REQUEST/RESPONSE ÖRNEKLERI
+====================================
+
+Bu dokümanda KakuCMS API'sinin tüm endpoint'leri için örnek request ve response'lar bulunmaktadır.
+
+BASE URL: http://localhost:5000
+
+====================================
+1. AUTHENTICATION (Kimlik Doğrulama)
+====================================
+
+1.1 LOGIN (Giriş Yap)
+--------------------
+POST /api/v1/Auth/login
+
+REQUEST:
+{
+  "email": "admin@kakucms.com",
+  "password": "Admin123!"
+}
+
+RESPONSE (200 OK):
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "email": "admin@kakucms.com",
+  "expiresAt": "2025-12-07T12:00:00Z"
+}
+
+RESPONSE (401 Unauthorized):
+{
+  "error": "Email veya şifre hatalı."
+}
+
+1.2 REGISTER (Kayıt Ol)
+----------------------
+POST /api/v1/Auth/register
+
+REQUEST:
+{
+  "email": "yenikullanici@example.com",
+  "password": "Guvenli123!",
+  "confirmPassword": "Guvenli123!"
+}
+
+RESPONSE (201 Created):
+{
+  "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "email": "yenikullanici@example.com"
+}
+
+RESPONSE (400 Bad Request):
+{
+  "error": "Bu email adresi zaten kayıtlı."
+}
+
+====================================
+2. POSTS (Blog Yazıları)
+====================================
+
+2.1 GET ALL POSTS (Tüm Yazıları Getir)
+--------------------------------------
+GET /api/v1/Posts?pageNumber=1&pageSize=10&categoryId=guid&tagId=guid&status=2
+
+RESPONSE (200 OK):
+{
+  "items": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "title": "İlk Blog Yazım",
+      "slug": "ilk-blog-yazim",
+      "excerpt": "Bu benim ilk blog yazım...",
+      "content": "<p>Detaylı içerik burada...</p>",
+      "featuredImage": "/images/featured.jpg",
+      "status": 2,
+      "publishedAt": "2025-12-06T10:30:00Z",
+      "viewCount": 150,
+      "categoryId": "11111111-1111-1111-1111-111111111111",
+      "categoryName": "Genel",
+      "tags": [
+        {
+          "id": "22222222-2222-2222-2222-222222222222",
+          "name": "Genel"
+        }
+      ],
+      "seoTitle": "İlk Blog Yazım - SEO Başlık",
+      "seoDescription": "SEO açıklama metni",
+      "createdAt": "2025-12-05T08:00:00Z"
+    }
+  ],
+  "pageNumber": 1,
+  "pageSize": 10,
+  "totalCount": 25,
+  "totalPages": 3
+}
+
+2.2 GET POST BY ID (Tekil Yazı Getir)
+-------------------------------------
+GET /api/v1/Posts/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "İlk Blog Yazım",
+  "slug": "ilk-blog-yazim",
+  "excerpt": "Bu benim ilk blog yazım...",
+  "content": "<p>Detaylı içerik burada...</p>",
+  "featuredImage": "/images/featured.jpg",
+  "status": 2,
+  "publishedAt": "2025-12-06T10:30:00Z",
+  "viewCount": 151,
+  "categoryId": "11111111-1111-1111-1111-111111111111",
+  "categoryName": "Genel",
+  "tags": [
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "name": "Genel"
+    }
+  ],
+  "seoTitle": "İlk Blog Yazım - SEO Başlık",
+  "seoDescription": "SEO açıklama metni",
+  "createdAt": "2025-12-05T08:00:00Z"
+}
+
+RESPONSE (404 Not Found):
+{
+  "error": "Yazı bulunamadı."
+}
+
+2.3 CREATE POST (Yeni Yazı Oluştur)
+-----------------------------------
+POST /api/v1/Posts
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "title": "Yeni Blog Yazısı",
+  "slug": "yeni-blog-yazisi",
+  "excerpt": "Kısa özet metni",
+  "content": "<p>Detaylı içerik...</p>",
+  "featuredImage": "/images/new-post.jpg",
+  "categoryId": "11111111-1111-1111-1111-111111111111",
+  "tagIds": [
+    "22222222-2222-2222-2222-222222222222"
+  ],
+  "seoTitle": "SEO Başlık",
+  "seoDescription": "SEO Açıklama",
+  "seoKeywords": "anahtar, kelime",
+  "publish": true
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-post-guid-here"
+}
+
+2.4 UPDATE POST (Yazı Güncelle)
+-------------------------------
+PUT /api/v1/Posts/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "Güncellenmiş Başlık",
+  "slug": "guncellenmis-baslik",
+  "excerpt": "Güncellenmiş özet",
+  "content": "<p>Güncellenmiş içerik...</p>",
+  "featuredImage": "/images/updated.jpg",
+  "categoryId": "11111111-1111-1111-1111-111111111111",
+  "tagIds": [
+    "22222222-2222-2222-2222-222222222222"
+  ],
+  "seoTitle": "Yeni SEO Başlık",
+  "seoDescription": "Yeni SEO Açıklama",
+  "seoKeywords": "yeni, kelimeler"
+}
+
+RESPONSE (204 No Content)
+
+2.5 DELETE POST (Yazı Sil)
+--------------------------
+DELETE /api/v1/Posts/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+3. CATEGORIES (Kategoriler)
+====================================
+
+3.1 GET CATEGORY TREE (Kategori Ağacı)
+--------------------------------------
+GET /api/v1/Categories/tree
+
+RESPONSE (200 OK):
+[
+  {
+    "id": "11111111-1111-1111-1111-111111111111",
+    "name": "Genel",
+    "slug": "genel",
+    "description": "Genel içerikler",
+    "parentId": null,
+    "children": [
+      {
+        "id": "child-guid",
+        "name": "Alt Kategori",
+        "slug": "alt-kategori",
+        "description": "Alt kategori açıklama",
+        "parentId": "11111111-1111-1111-1111-111111111111",
+        "children": []
+      }
+    ]
+  }
+]
+
+3.2 GET CATEGORY BY ID
+---------------------
+GET /api/v1/Categories/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "11111111-1111-1111-1111-111111111111",
+  "name": "Genel",
+  "slug": "genel",
+  "description": "Genel içerikler",
+  "parentId": null,
+  "children": []
+}
+
+3.3 CREATE CATEGORY
+------------------
+POST /api/v1/Categories
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "name": "Teknoloji",
+  "slug": "teknoloji",
+  "description": "Teknoloji haberleri",
+  "parentId": null
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-category-guid"
+}
+
+3.4 UPDATE CATEGORY
+------------------
+PUT /api/v1/Categories/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "category-guid",
+  "name": "Teknoloji Güncellenmiş",
+  "slug": "teknoloji-guncellenmis",
+  "description": "Yeni açıklama",
+  "parentId": null
+}
+
+RESPONSE (204 No Content)
+
+3.5 DELETE CATEGORY
+------------------
+DELETE /api/v1/Categories/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+4. TAGS (Etiketler)
+====================================
+
+4.1 GET ALL TAGS
+---------------
+GET /api/v1/Tags
+
+RESPONSE (200 OK):
+[
+  {
+    "id": "22222222-2222-2222-2222-222222222222",
+    "name": "Genel",
+    "slug": "genel"
+  },
+  {
+    "id": "tag-2-guid",
+    "name": "Yazılım",
+    "slug": "yazilim"
+  }
+]
+
+4.2 GET TAG BY ID
+----------------
+GET /api/v1/Tags/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "22222222-2222-2222-2222-222222222222",
+  "name": "Genel",
+  "slug": "genel"
+}
+
+4.3 CREATE TAG
+-------------
+POST /api/v1/Tags
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "name": "Yapay Zeka",
+  "slug": "yapay-zeka"
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-tag-guid"
+}
+
+4.4 UPDATE TAG
+-------------
+PUT /api/v1/Tags/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "tag-guid",
+  "name": "AI & Yapay Zeka",
+  "slug": "ai-yapay-zeka"
+}
+
+RESPONSE (204 No Content)
+
+4.5 DELETE TAG
+-------------
+DELETE /api/v1/Tags/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+5. PAGES (Sayfalar)
+====================================
+
+5.1 GET ALL PAGES
+----------------
+GET /api/v1/Pages?pageNumber=1&pageSize=10
+
+RESPONSE (200 OK):
+{
+  "items": [
+    {
+      "id": "33333333-3333-3333-3333-333333333333",
+      "title": "Hakkımızda",
+      "slug": "hakkimizda",
+      "content": "<p>Bu site KakuCMS ile yönetilmektedir.</p>",
+      "pageType": 1,
+      "seoTitle": "Hakkımızda",
+      "seoDescription": "Şirketimiz hakkında bilgiler",
+      "heroTitle": "Biz Kimiz?",
+      "heroSubtitle": "Hikayemiz ve vizyonumuz",
+      "status": 2,
+      "publishedAt": "2025-12-06T00:00:00Z",
+      "showInMenu": true
+    }
+  ],
+  "pageNumber": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+
+5.2 GET PAGE BY ID
+-----------------
+GET /api/v1/Pages/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "33333333-3333-3333-3333-333333333333",
+  "title": "Hakkımızda",
+  "slug": "hakkimizda",
+  "content": "<p>Bu site KakuCMS ile yönetilmektedir.</p>",
+  "pageType": 1,
+  "seoTitle": "Hakkımızda",
+  "seoDescription": "Şirketimiz hakkında bilgiler",
+  "heroTitle": "Biz Kimiz?",
+  "heroSubtitle": "Hikayemiz ve vizyonumuz",
+  "status": 2,
+  "publishedAt": "2025-12-06T00:00:00Z",
+  "showInMenu": true
+}
+
+5.3 GET PAGE BY SLUG
+-------------------
+GET /api/v1/Pages/slug/{slug}
+
+RESPONSE (200 OK):
+{
+  "id": "33333333-3333-3333-3333-333333333333",
+  "title": "Hakkımızda",
+  "slug": "hakkimizda",
+  "content": "<p>Bu site KakuCMS ile yönetilmektedir.</p>",
+  "pageType": 1,
+  "seoTitle": "Hakkımızda",
+  "seoDescription": "Şirketimiz hakkında bilgiler",
+  "heroTitle": "Biz Kimiz?",
+  "heroSubtitle": "Hikayemiz ve vizyonumuz",
+  "status": 2,
+  "publishedAt": "2025-12-06T00:00:00Z",
+  "showInMenu": true
+}
+
+5.4 CREATE PAGE
+--------------
+POST /api/v1/Pages
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "title": "Gizlilik Politikası",
+  "slug": "gizlilik-politikasi",
+  "content": "<p>Gizlilik politikası içeriği...</p>",
+  "pageType": 0,
+  "seoTitle": "Gizlilik Politikası",
+  "seoDescription": "Site gizlilik politikamız",
+  "heroTitle": "Gizliliğiniz Bizim İçin Önemli",
+  "heroSubtitle": "Verilerinizi nasıl koruduğumuzu öğrenin",
+  "publish": true,
+  "showInMenu": false
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-page-guid"
+}
+
+5.5 UPDATE PAGE
+--------------
+PUT /api/v1/Pages/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "page-guid",
+  "title": "Güncellenmiş Başlık",
+  "slug": "guncellenmis-baslik",
+  "content": "<p>Yeni içerik...</p>",
+  "pageType": 0,
+  "seoTitle": "Yeni SEO Başlık",
+  "seoDescription": "Yeni SEO açıklama",
+  "heroTitle": "Yeni Hero Başlık",
+  "heroSubtitle": "Yeni hero alt başlık",
+  "showInMenu": true
+}
+
+RESPONSE (204 No Content)
+
+5.6 PUBLISH PAGE
+---------------
+POST /api/v1/Pages/{id}/publish
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+5.7 DELETE PAGE
+--------------
+DELETE /api/v1/Pages/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+6. MEDIA (Medya)
+====================================
+
+6.1 UPLOAD MEDIA (Dosya Yükle)
+------------------------------
+POST /api/v1/Medias/upload
+Authorization: Bearer {token}
+Content-Type: multipart/form-data
+
+REQUEST:
+FormData:
+  file: [seçilen dosya]
+
+RESPONSE (200 OK):
+{
+  "id": "media-guid",
+  "fileName": "resim.jpg",
+  "filePath": "/uploads/2025/12/resim.jpg",
+  "fileSize": 245678,
+  "mimeType": "image/jpeg",
+  "uploadedAt": "2025-12-06T15:30:00Z"
+}
+
+RESPONSE (400 Bad Request):
+{
+  "error": "Dosya boyutu 5MB'dan büyük olamaz."
+}
+
+6.2 GET ALL MEDIA
+----------------
+GET /api/v1/Medias?pageNumber=1&pageSize=20
+Authorization: Bearer {token}
+
+RESPONSE (200 OK):
+{
+  "items": [
+    {
+      "id": "media-guid",
+      "fileName": "resim.jpg",
+      "filePath": "/uploads/2025/12/resim.jpg",
+      "fileSize": 245678,
+      "mimeType": "image/jpeg",
+      "uploadedAt": "2025-12-06T15:30:00Z"
+    }
+  ],
+  "pageNumber": 1,
+  "pageSize": 20,
+  "totalCount": 35,
+  "totalPages": 2
+}
+
+6.3 DELETE MEDIA
+---------------
+DELETE /api/v1/Medias/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+7. SLIDERS (Slider'lar)
+====================================
+
+7.1 GET ALL SLIDERS
+------------------
+GET /api/v1/Sliders
+
+RESPONSE (200 OK):
+[
+  {
+    "id": "slider-guid",
+    "name": "Ana Sayfa Slider",
+    "isActive": true,
+    "items": [
+      {
+        "id": "item-guid-1",
+        "title": "Hoşgeldiniz",
+        "description": "KakuCMS'e hoş geldiniz",
+        "imageUrl": "/images/slide1.jpg",
+        "linkUrl": "/",
+        "order": 1
+      },
+      {
+        "id": "item-guid-2",
+        "title": "Özellikler",
+        "description": "Güçlü özellikler",
+        "imageUrl": "/images/slide2.jpg",
+        "linkUrl": "/features",
+        "order": 2
+      }
+    ]
+  }
+]
+
+7.2 GET SLIDER BY ID
+-------------------
+GET /api/v1/Sliders/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "slider-guid",
+  "name": "Ana Sayfa Slider",
+  "isActive": true,
+  "items": [
+    {
+      "id": "item-guid-1",
+      "title": "Hoşgeldiniz",
+      "description": "KakuCMS'e hoş geldiniz",
+      "imageUrl": "/images/slide1.jpg",
+      "linkUrl": "/",
+      "order": 1
+    }
+  ]
+}
+
+7.3 CREATE SLIDER
+----------------
+POST /api/v1/Sliders
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "name": "Blog Slider",
+  "isActive": true
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-slider-guid"
+}
+
+7.4 UPDATE SLIDER
+----------------
+PUT /api/v1/Sliders/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "slider-guid",
+  "name": "Güncellenmiş Slider",
+  "isActive": false
+}
+
+RESPONSE (204 No Content)
+
+7.5 ADD SLIDER ITEM (Slider'a Öğe Ekle)
+---------------------------------------
+POST /api/v1/Sliders/{id}/items
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "sliderId": "slider-guid",
+  "title": "Yeni Slide",
+  "description": "Yeni slide açıklaması",
+  "imageUrl": "/images/new-slide.jpg",
+  "linkUrl": "/new-page",
+  "order": 3
+}
+
+RESPONSE (204 No Content)
+
+7.6 DELETE SLIDER
+----------------
+DELETE /api/v1/Sliders/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+8. MENU ITEMS (Menü Öğeleri)
+====================================
+
+8.1 GET ALL MENU ITEMS
+----------------------
+GET /api/v1/MenuItems
+
+RESPONSE (200 OK):
+[
+  {
+    "id": "99999999-9999-9999-9999-999999999999",
+    "title": "Ana Sayfa",
+    "url": "/",
+    "order": 1,
+    "isActive": true,
+    "parentId": null,
+    "children": []
+  },
+  {
+    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "title": "Hakkımızda",
+    "url": "/hakkimizda",
+    "order": 2,
+    "isActive": true,
+    "parentId": null,
+    "children": [
+      {
+        "id": "child-menu-guid",
+        "title": "Ekibimiz",
+        "url": "/hakkimizda/ekibimiz",
+        "order": 1,
+        "isActive": true,
+        "parentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "children": []
+      }
+    ]
+  }
+]
+
+8.2 GET MENU ITEM BY ID
+----------------------
+GET /api/v1/MenuItems/{id}
+
+RESPONSE (200 OK):
+{
+  "id": "99999999-9999-9999-9999-999999999999",
+  "title": "Ana Sayfa",
+  "url": "/",
+  "order": 1,
+  "isActive": true,
+  "parentId": null,
+  "children": []
+}
+
+8.3 CREATE MENU ITEM
+-------------------
+POST /api/v1/MenuItems
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "title": "İletişim",
+  "url": "/iletisim",
+  "order": 3,
+  "parentId": null
+}
+
+RESPONSE (201 Created):
+{
+  "id": "new-menu-guid"
+}
+
+REQUEST (Alt Menü):
+{
+  "title": "Ekibimiz",
+  "url": "/hakkimizda/ekibimiz",
+  "order": 1,
+  "parentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+}
+
+8.4 UPDATE MENU ITEM
+-------------------
+PUT /api/v1/MenuItems/{id}
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "id": "menu-guid",
+  "title": "Güncellenmiş Menü",
+  "url": "/guncellenmis-url",
+  "order": 5,
+  "isActive": true,
+  "parentId": null
+}
+
+RESPONSE (204 No Content)
+
+8.5 DELETE MENU ITEM
+-------------------
+DELETE /api/v1/MenuItems/{id}
+Authorization: Bearer {token}
+
+RESPONSE (204 No Content)
+
+====================================
+9. SETTINGS - THEME (Tema Ayarları)
+====================================
+
+9.1 GET THEME SETTINGS
+----------------------
+GET /api/v1/Settings/theme
+
+RESPONSE (200 OK):
+{
+  "id": "55555555-5555-5555-5555-555555555555",
+  "siteName": "KakuCMS",
+  "siteDescription": "Modern ve Esnek CMS",
+  "siteLogo": "/images/logo.png",
+  "primaryColor": "#007bff",
+  "secondaryColor": "#6c757d",
+  "accentColor": "#28a745",
+  "fontFamily": "Roboto, sans-serif",
+  "headerScripts": null,
+  "footerScripts": null
+}
+
+9.2 UPDATE THEME SETTINGS
+-------------------------
+PUT /api/v1/Settings/theme
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "siteName": "Yeni Site Adım",
+  "siteDescription": "Yeni açıklama",
+  "siteLogo": "/images/new-logo.png",
+  "primaryColor": "#ff5722",
+  "secondaryColor": "#9c27b0",
+  "accentColor": "#ffc107",
+  "fontFamily": "Open Sans, sans-serif",
+  "headerScripts": "<script>console.log('header');</script>",
+  "footerScripts": "<script>console.log('footer');</script>"
+}
+
+RESPONSE (204 No Content)
+
+====================================
+10. SETTINGS - ADS (Reklam Ayarları)
+====================================
+
+10.1 GET ADS SETTINGS
+--------------------
+GET /api/v1/Settings/ads
+Authorization: Bearer {token}
+
+RESPONSE (200 OK):
+{
+  "id": "66666666-6666-6666-6666-666666666666",
+  "headerAd": null,
+  "sidebarAd": "<div>Sidebar reklam kodu</div>",
+  "footerAd": null,
+  "inContentAd": null,
+  "popupAd": null,
+  "enableAds": true
+}
+
+10.2 UPDATE ADS SETTINGS
+------------------------
+PUT /api/v1/Settings/ads
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "headerAd": "<script>/* Google AdSense */</script>",
+  "sidebarAd": "<div>Yeni sidebar reklam</div>",
+  "footerAd": "<div>Footer reklam</div>",
+  "inContentAd": "<div>İçerik arası reklam</div>",
+  "popupAd": null,
+  "enableAds": true
+}
+
+RESPONSE (204 No Content)
+
+====================================
+11. SETTINGS - HOME SECTIONS (Ana Sayfa Bölümleri)
+====================================
+
+11.1 GET HOME SECTIONS
+---------------------
+GET /api/v1/Settings/home-sections
+
+RESPONSE (200 OK):
+[
+  {
+    "id": "44444444-4444-4444-4444-444444444444",
+    "key": "about_section",
+    "isVisible": true,
+    "order": 1
+  },
+  {
+    "id": "section-2-guid",
+    "key": "features_section",
+    "isVisible": false,
+    "order": 2
+  }
+]
+
+11.2 UPDATE HOME SECTIONS
+-------------------------
+PUT /api/v1/Settings/home-sections
+Authorization: Bearer {token}
+
+REQUEST:
+[
+  {
+    "key": "about_section",
+    "isVisible": false,
+    "order": 2
+  },
+  {
+    "key": "features_section",
+    "isVisible": true,
+    "order": 1
+  },
+  {
+    "key": "testimonials_section",
+    "isVisible": true,
+    "order": 3
+  }
+]
+
+RESPONSE (204 No Content)
+
+====================================
+12. SETTINGS - COMMENTS (Yorum Ayarları)
+====================================
+
+12.1 GET COMMENT SETTINGS
+------------------------
+GET /api/v1/Settings/comments
+
+RESPONSE (200 OK):
+{
+  "id": "77777777-7777-7777-7777-777777777777",
+  "isEnabled": true,
+  "requiresApproval": true,
+  "allowAnonymousComments": false
+}
+
+12.2 UPDATE COMMENT SETTINGS
+----------------------------
+PUT /api/v1/Settings/comments
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "isEnabled": true,
+  "requiresApproval": false,
+  "allowAnonymousComments": true
+}
+
+RESPONSE (204 No Content)
+
+====================================
+13. SETTINGS - CONTACT (İletişim Ayarları)
+====================================
+
+13.1 GET CONTACT SETTINGS
+------------------------
+GET /api/v1/Settings/contact
+
+RESPONSE (200 OK):
+{
+  "id": "88888888-8888-8888-8888-888888888888",
+  "recipientEmail": "info@kakucms.com",
+  "enableCaptcha": true,
+  "successMessage": "Mesajınız başarıyla gönderildi. En kısa sürede size dönüş yapacağız.",
+  "errorMessage": "Mesaj gönderilirken bir hata oluştu. Lütfen daha sonra tekrar deneyiniz."
+}
+
+13.2 UPDATE CONTACT SETTINGS
+----------------------------
+PUT /api/v1/Settings/contact
+Authorization: Bearer {token}
+
+REQUEST:
+{
+  "recipientEmail": "contact@mysite.com",
+  "enableCaptcha": false,
+  "successMessage": "Teşekkürler! Mesajınız alındı.",
+  "errorMessage": "Bir şeyler yanlış gitti. Lütfen tekrar deneyin."
+}
+
+RESPONSE (204 No Content)
+
+====================================
+14. HEALTH CHECKS (Sağlık Kontrolleri)
+====================================
+
+14.1 COMPREHENSIVE HEALTH CHECK
+-------------------------------
+GET /health
+
+RESPONSE (200 OK):
+{
+  "status": "Healthy",
+  "totalDuration": "00:00:00.1234567",
+  "entries": {
+    "sqlserver": {
+      "status": "Healthy",
+      "duration": "00:00:00.0567890"
+    },
+    "self": {
+      "status": "Healthy",
+      "duration": "00:00:00.0001234"
+    }
+  }
+}
+
+14.2 READINESS CHECK
+-------------------
+GET /health/ready
+
+RESPONSE (200 OK):
+{
+  "status": "Healthy"
+}
+
+14.3 LIVENESS CHECK
+------------------
+GET /health/live
+
+RESPONSE (200 OK):
+{
+  "status": "Healthy"
+}
+
+====================================
+15. HATA YANIT ÖRNEKLERİ
+====================================
+
+15.1 VALIDATION ERROR (400 Bad Request)
+---------------------------------------
+{
+  "error": "Validation failed",
+  "validationErrors": {
+    "Email": ["Email adresi geçerli değil."],
+    "Password": ["Şifre en az 8 karakter olmalıdır."]
+  }
+}
+
+15.2 UNAUTHORIZED (401)
+----------------------
+{
+  "error": "Kimlik doğrulama başarısız."
+}
+
+15.3 FORBIDDEN (403)
+-------------------
+{
+  "error": "Bu işlem için yetkiniz yok."
+}
+
+15.4 NOT FOUND (404)
+-------------------
+{
+  "error": "Kaynak bulunamadı."
+}
+
+15.5 RATE LIMIT (429 Too Many Requests)
+---------------------------------------
+{
+  "error": "Çok fazla istek gönderdiniz. Lütfen daha sonra tekrar deneyin."
+}
+
+15.6 SERVER ERROR (500)
+----------------------
+{
+  "error": "Sunucu hatası oluştu.",
+  "traceId": "0HNHKEHU09R8F:00000007"
+}
+
+====================================
+16. PAGINATION (Sayfalama)
+====================================
+
+QUERY PARAMETERS:
+- pageNumber: Sayfa numarası (varsayılan: 1)
+- pageSize: Sayfa başına öğe sayısı (varsayılan: 10, maksimum: 100)
+
+ÖRNEK:
+GET /api/v1/Posts?pageNumber=2&pageSize=20
+
+RESPONSE:
+{
+  "items": [...],
+  "pageNumber": 2,
+  "pageSize": 20,
+  "totalCount": 150,
+  "totalPages": 8,
+  "hasPreviousPage": true,
+  "hasNextPage": true
+}
+
+====================================
+17. FILTERING (Filtreleme)
+====================================
+
+17.1 POSTS FİLTRELEME
+--------------------
+GET /api/v1/Posts?categoryId={guid}&tagId={guid}&status=2&pageNumber=1&pageSize=10
+
+Filtreler:
+- categoryId: Kategori ID'sine göre
+- tagId: Etiket ID'sine göre
+- status: Durum (0: Draft, 1: Scheduled, 2: Published)
+
+====================================
+18. SORTING (Sıralama)
+====================================
+
+Varsayılan sıralama:
+- Posts: Yayın tarihine göre azalan (en yeni en üstte)
+- Categories: İsme göre artan
+- Tags: İsme göre artan
+- MenuItems: Order değerine göre artan
+- Pages: Oluşturulma tarihine göre azalan
+
+====================================
+19. AUTHENTICATION HEADER KULLANIMI
+====================================
+
+Tüm korumalı endpoint'ler için Authorization header gereklidir:
+
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+CURL ÖRNEĞI:
+curl -X POST http://localhost:5000/api/v1/Posts \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Yeni Yazı","slug":"yeni-yazi",...}'
+
+====================================
+20. RATE LIMITING (İstek Sınırlama)
+====================================
+
+Genel Kurallar:
+- Maksimum 100 istek / dakika (tüm endpoint'ler)
+- Maksimum 1000 istek / saat
+
+Özel Endpoint Sınırlamaları:
+- /auth/* : 10 istek / 5 dakika
+- /media/upload : 20 istek / saat
+
+Rate limit aşıldığında 429 hatası döner:
+{
+  "error": "Çok fazla istek gönderdiniz. Lütfen daha sonra tekrar deneyin."
+}
+
+====================================
+Son Güncelleme: 6 Aralık 2025
+API Versiyonu: 1.0
+====================================
+

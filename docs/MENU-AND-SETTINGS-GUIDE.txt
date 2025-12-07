@@ -1,0 +1,354 @@
+====================================
+MENU VE SETTINGS YONETİM DOKÜMANI
+====================================
+
+Bu dokümanda KakuCMS'in menü yönetimi, settings seed data'ları ve sayfa menü görünürlüğü hakkında bilgi bulabilirsiniz.
+
+====================================
+1. SETTINGS SEED DATA
+====================================
+
+Sistem ilk kurulumda tüm gerekli settings için varsayılan değerler oluşturur:
+
+1.1 THEME SETTINGS (Tema Ayarları)
+----------------------------------
+- Site Adı: KakuCMS
+- Site Açıklaması: Modern ve Esnek CMS
+- Site Logosu: /images/logo.png
+- Ana Renk: #007bff (Mavi)
+- İkincil Renk: #6c757d (Gri)
+- Vurgu Rengi: #28a745 (Yeşil)
+- Font Ailesi: Roboto, sans-serif
+
+KULLANIM: Bu ayarlar website'ın görsel temasını belirler. PrimaryColor, SecondaryColor ve AccentColor 
+değerleri CSS'te kullanılarak site renklerini dinamik olarak değiştirebilirsiniz.
+
+1.2 ADS SETTINGS (Reklam Ayarları)
+----------------------------------
+- Reklamlar Aktif: true
+- Diğer tüm alanlar başlangıçta boş
+
+1.3 COMMENT SETTINGS (Yorum Ayarları)
+-------------------------------------
+- Yorumlar Aktif: true
+- Onay Gerekli: true
+- Anonim Yorumlara İzin Ver: false
+
+1.4 CONTACT SETTINGS (İletişim Ayarları)
+---------------------------------------
+- Alıcı Email: info@kakucms.com
+- Captcha Aktif: true
+- Başarı Mesajı: "Mesajınız başarıyla gönderildi..."
+- Hata Mesajı: "Mesaj gönderilirken bir hata oluştu..."
+
+1.5 HOME SECTION VISIBILITY (Ana Sayfa Bölüm Görünürlüğü)
+--------------------------------------------------------
+- about_section: Görünür, Sıra: 1
+
+1.6 ÖRNEK VERİLER
+-----------------
+- 1 Kategori: "Genel"
+- 1 Tag: "Genel"
+- 1 Sayfa: "Hakkımızda" (menüde gösterilir)
+- 2 Menü Öğesi: "Ana Sayfa", "Hakkımızda"
+
+====================================
+2. MENÜ YÖNETİMİ (MENU ITEMS)
+====================================
+
+2.1 MENU ITEM ÖZELLİKLERİ
+-------------------------
+- Title: Menüde görünecek metin
+- Url: Yönlendirilecek adres (örn: "/", "/hakkimizda", "https://external.com")
+- Order: Menüdeki sıra (0'dan başlar)
+- IsActive: Menü aktif mi? (true/false)
+- ParentId: Eğer alt menü ise üst menü ID'si (null ise ana menü)
+
+2.2 HİYERARŞİK MENÜ YAPISI
+--------------------------
+Menüler parent-child ilişkisi ile hiyerarşik yapıda oluşturulabilir:
+
+Ana Menü (ParentId: null)
+  |- Alt Menü 1 (ParentId: Ana Menü ID)
+  |- Alt Menü 2 (ParentId: Ana Menü ID)
+       |- Alt Alt Menü (ParentId: Alt Menü 2 ID)
+
+2.3 API ENDPOİNTLERİ
+--------------------
+
+GET /api/v1/MenuItems
+- Tüm menü öğelerini hiyerarşik yapıda getirir
+- Kimlik doğrulama: HAYIR (Public)
+- Yanıt: Liste<MenuItemDto>
+
+GET /api/v1/MenuItems/{id}
+- Belirli bir menü öğesini getirir
+- Kimlik doğrulama: HAYIR (Public)
+- Yanıt: MenuItemDto
+
+POST /api/v1/MenuItems
+- Yeni menü öğesi oluşturur
+- Kimlik doğrulama: EVET (Admin)
+- Body:
+{
+  "title": "Yeni Menü",
+  "url": "/yeni-sayfa",
+  "order": 3,
+  "parentId": null
+}
+
+PUT /api/v1/MenuItems/{id}
+- Mevcut menü öğesini günceller
+- Kimlik doğrulama: EVET (Admin)
+- Body:
+{
+  "id": "guid-burada",
+  "title": "Güncellenmiş Menü",
+  "url": "/guncellenmis-sayfa",
+  "order": 2,
+  "isActive": true,
+  "parentId": null
+}
+
+DELETE /api/v1/MenuItems/{id}
+- Menü öğesini soft delete yapar
+- Kimlik doğrulama: EVET (Admin)
+
+====================================
+3. SAYFA MENÜ GÖRÜNÜRLÜĞÜ
+====================================
+
+3.1 SHOWINMENU ÖZELLİĞİ
+-----------------------
+Page entity'sine yeni eklenen "ShowInMenu" özelliği sayesinde oluşturduğunuz sayfaların 
+menüde otomatik görünüp görünmeyeceğini kontrol edebilirsiniz.
+
+- ShowInMenu: true ise sayfa menüde görünür
+- ShowInMenu: false ise sayfa sadece doğrudan URL ile erişilebilir
+
+3.2 KULLANIM ÖRNEĞİ
+-------------------
+Sayfa oluştururken:
+
+POST /api/v1/Pages
+{
+  "title": "Gizlilik Politikası",
+  "slug": "gizlilik-politikasi",
+  "content": "<p>Gizlilik politikası içeriği...</p>",
+  "pageType": 0,
+  "seoTitle": "Gizlilik Politikası",
+  "seoDescription": "Site gizlilik politikamız",
+  "heroTitle": null,
+  "heroSubtitle": null,
+  "publish": true,
+  "showInMenu": false  <-- Menüde gösterilmesin
+}
+
+Sayfa güncellerken:
+
+PUT /api/v1/Pages/{id}
+{
+  "id": "guid-burada",
+  "title": "Gizlilik Politikası",
+  "slug": "gizlilik-politikasi",
+  "content": "<p>Güncellenmiş içerik...</p>",
+  "pageType": 0,
+  "seoTitle": "Gizlilik Politikası",
+  "seoDescription": "Site gizlilik politikamız",
+  "heroTitle": null,
+  "heroSubtitle": null,
+  "showInMenu": true  <-- Artık menüde gösterilsin
+}
+
+3.3 PageDto YANITINDA
+---------------------
+GET /api/v1/Pages ve GET /api/v1/Pages/{id} yanıtlarında showInMenu değeri döner:
+
+{
+  "id": "guid",
+  "title": "Hakkımızda",
+  "slug": "hakkimizda",
+  "content": "...",
+  "pageType": 1,
+  "seoTitle": "...",
+  "seoDescription": "...",
+  "heroTitle": "...",
+  "heroSubtitle": "...",
+  "status": 2,
+  "publishedAt": "2025-12-06T...",
+  "showInMenu": true  <-- Bu sayfa menüde gösterilmeli
+}
+
+====================================
+4. TEMA AYARLARI KULLANIMI
+====================================
+
+4.1 FRONTEND ENTEGRASYONU
+-------------------------
+Theme Settings API'den alınan renk değerleri frontend'de CSS değişkenleri olarak kullanılabilir:
+
+JavaScript (Frontend):
+```
+fetch('/api/v1/Settings/theme')
+  .then(res => res.json())
+  .then(theme => {
+    document.documentElement.style.setProperty('--primary-color', theme.primaryColor);
+    document.documentElement.style.setProperty('--secondary-color', theme.secondaryColor);
+    document.documentElement.style.setProperty('--accent-color', theme.accentColor);
+    document.documentElement.style.setProperty('--font-family', theme.fontFamily);
+  });
+```
+
+CSS:
+```
+:root {
+  --primary-color: #007bff;
+  --secondary-color: #6c757d;
+  --accent-color: #28a745;
+  --font-family: Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--font-family);
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+}
+
+.btn-secondary {
+  background-color: var(--secondary-color);
+}
+
+.highlight {
+  color: var(--accent-color);
+}
+```
+
+4.2 ADMIN PANELİ İÇİN RENK SEÇİCİ
+---------------------------------
+Admin panelinde kullanıcıların renkleri kolayca değiştirmesi için color picker kullanabilirsiniz:
+
+```html
+<input type="color" value="#007bff" onchange="updateTheme('primaryColor', this.value)">
+```
+
+4.3 CANLI ÖNİZLEME
+------------------
+Tema ayarları değiştirildiğinde sayfa yeniden yüklenmeden önizleme için:
+
+```javascript
+function previewTheme(settings) {
+  document.documentElement.style.setProperty('--primary-color', settings.primaryColor);
+  document.documentElement.style.setProperty('--secondary-color', settings.secondaryColor);
+  document.documentElement.style.setProperty('--accent-color', settings.accentColor);
+}
+```
+
+====================================
+5. MİGRATION VE VERITABANI
+====================================
+
+5.1 YENİ MİGRATION
+-----------------
+Migration Adı: 20251206120000_AddMenuItemsAndPageShowInMenuAndSettings
+
+Bu migration şunları içerir:
+- Pages tablosuna "ShowInMenu" kolonu eklendi
+- CommentSettings tablosu oluşturuldu
+- ContactSettings tablosu oluşturuldu
+- Tüm settings için seed data eklendi
+- MenuItems için 2 örnek veri eklendi
+- Pages'e 1 örnek sayfa eklendi
+
+5.2 MİGRATION ÇALIŞTIRMA
+-----------------------
+Veritabanını güncellemek için:
+
+dotnet ef database update --startup-project src/Presentation/KakuCms.WebApi --project src/Infrastructure/KakuCms.Persistence
+
+VEYA
+
+Uygulamayı çalıştırdığınızda otomatik migration uygulanır (eğer Program.cs'de yapılandırılmışsa).
+
+====================================
+6. ÖNEMLİ NOTLAR
+====================================
+
+1. Tüm settings endpoint'leri için detaylı bilgi SETTINGS-GUIDE.txt dosyasında bulunabilir.
+
+2. Menü öğeleri soft delete kullanır, kalıcı olarak silinmezler.
+
+3. Sayfa oluştururken showInMenu varsayılan değeri false'tur.
+
+4. Theme Settings değişiklikleri anında tüm kullanıcılara yansır, cache kullanıyorsanız 
+   cache'i temizlemeyi unutmayın.
+
+5. MenuItem'lar parent-child ilişkisine göre sonsuz derinlikte hiyerarşi oluşturabilir,
+   ancak kullanıcı deneyimi için maksimum 3 seviye önerilir.
+
+6. Menü sıralaması Order değerine göre yapılır, aynı Order değerine sahip öğeler 
+   yaratılma tarihine göre sıralanır.
+
+====================================
+7. ÖRNEKLERLİ KULLANIM
+====================================
+
+7.1 BİR SAYFA OLUŞTURUP MENÜYE EKLEME
+-------------------------------------
+Adım 1: Sayfa oluştur (showInMenu: true)
+POST /api/v1/Pages
+{
+  "title": "İletişim",
+  "slug": "iletisim",
+  "content": "<p>Bize ulaşın...</p>",
+  "pageType": 3,
+  "showInMenu": true,
+  "publish": true
+}
+
+Adım 2: (Opsiyonel) Manuel menü öğesi ekle
+POST /api/v1/MenuItems
+{
+  "title": "İletişim",
+  "url": "/iletisim",
+  "order": 3,
+  "parentId": null
+}
+
+7.2 ALT MENÜ OLUŞTURMA
+----------------------
+Adım 1: Ana menü ID'sini al
+GET /api/v1/MenuItems
+
+Adım 2: Alt menü oluştur
+POST /api/v1/MenuItems
+{
+  "title": "Alt Sayfa",
+  "url": "/ana-sayfa/alt-sayfa",
+  "order": 1,
+  "parentId": "ana-menu-guid-burada"
+}
+
+7.3 MENÜ SIRALAMASINI DEĞİŞTİRME
+---------------------------------
+PUT /api/v1/MenuItems/{id}
+{
+  "id": "menu-guid",
+  "title": "Hakkımızda",
+  "url": "/hakkimizda",
+  "order": 5,  <-- Yeni sıra
+  "isActive": true,
+  "parentId": null
+}
+
+====================================
+Son Güncelleme: 6 Aralık 2025
+Versiyon: 1.0
+====================================
+
+
+
+
+
+

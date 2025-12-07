@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  api:
+    environment:
+      - JWT_KEY=${JWT_KEY:-CHANGE_THIS_SECRET_KEY_IN_PRODUCTION_MIN_32_CHARS}
+      - ConnectionStrings__DefaultConnection=${DATABASE_CONNECTION_STRING:-Server=db;Database=KakuCmsDB;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      - Cors__AllowedOrigins__0=${CORS_ORIGIN_1:-https://yourdomain.com}
+      - Cors__AllowedOrigins__1=${CORS_ORIGIN_2:-https://www.yourdomain.com}
+
+  db:
+    environment:
+      - SA_PASSWORD=${DB_PASSWORD:-YourStrong@Password123}
+

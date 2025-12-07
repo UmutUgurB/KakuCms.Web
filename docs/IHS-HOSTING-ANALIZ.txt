@@ -1,0 +1,235 @@
+===============================================================================
+                    IHS HOSTING ANALIZI - 100 TL/AY
+              ASP.NET Core 8.0 Projesi Icin Uygunluk Degerlendirmesi
+===============================================================================
+
+GENEL BILGI
+===============================================================================
+IHS (Internet Hizmetleri) - 100 TL/ay ASP.NET hosting paketi
+Maliyet: ~100 TL/ay = ~$3.5/ay (dolar kuru 28-29 TL)
+
+PROJENIN GEREKSINIMLERI
+===============================================================================
+- .NET 8.0 Runtime
+- SQL Server 2019+ (veya Express)
+- IIS 10+ (Windows Server)
+- wwwroot/uploads klasoru (write permission)
+- Environment variables desteği
+- SSL sertifikası
+- Minimum 512MB RAM (tercihen 1GB+)
+
+
+IHS HOSTING UYGUNLUK ANALIZI
+===============================================================================
+
+OLASI DURUMLAR:
+-------------------------------------------------------------------------------
+
+1. .NET 8.0 DESTEGI
+   SORUN: Türk hosting firmaları genellikle eski .NET Framework versiyonlarını
+          destekler (.NET Framework 4.8, .NET Core 3.1, .NET 5.0, .NET 6.0)
+   RISK: .NET 8.0 desteği olmayabilir
+   COZUM: IHS'e sormak gerekir - ".NET 8.0 destekliyor musunuz?"
+
+2. SQL SERVER DESTEGI
+   GENELDE: Evet, SQL Server desteği var
+   SINIRLAMALAR: 
+   - Database boyutu sınırlı olabilir (100MB-1GB arası)
+   - Connection limit olabilir
+   - Remote connection izni olmayabilir
+   COZUM: IHS'e database limitlerini sormak gerekir
+
+3. DOCKER DESTEGI
+   SORUN: Shared hosting'de Docker desteği genelde YOK
+   ETKI: Docker-compose.yml kullanamazsınız
+   COZUM: Standart publish ile deploy etmek gerekir
+
+4. ROOT ERISIMI
+   SORUN: Shared hosting'de root erisimi YOK
+   ETKI: 
+   - Manuel komut calistiramazsınız
+   - Systemd service olusturamazsınız
+   - Nginx/Apache yapılandıramazsınız
+   COZUM: IIS üzerinden calisir (genelde otomatik)
+
+5. ENVIRONMENT VARIABLES
+   DURUM: IIS'de Application Settings olarak ayarlanabilir
+   COZUM: Plesk/cPanel panelinden environment variables eklenebilir
+
+6. STATIC FILES (wwwroot/uploads)
+   DURUM: Genelde desteklenir
+   SORUN: Write permission kontrol etmek gerekir
+   COZUM: IHS'e sormak veya test etmek gerekir
+
+7. SSL SERTIFIKASI
+   DURUM: Genelde Let's Encrypt ücretsiz SSL var
+   COZUM: Panelden aktif edilebilir
+
+
+DEPLOYMENT YONTEMI (IHS Icin)
+===============================================================================
+
+ADIM 1: PROJEYI PUBLISH ET
+-------------------------------------------------------------------------------
+dotnet publish -c Release -o ./publish
+
+ADIM 2: ZIP OLUSTUR
+-------------------------------------------------------------------------------
+publish klasorunu zip'le
+
+ADIM 3: IHS PANELINE YUKLE
+-------------------------------------------------------------------------------
+- Plesk/cPanel'e giris yap
+- File Manager ile zip'i yukle
+- Extract et
+- wwwroot/uploads klasorunu olustur (write permission ver)
+
+ADIM 4: APPLICATION POOL AYARLA
+-------------------------------------------------------------------------------
+- Application Pool: .NET 8.0 (veya en yuksek versiyon)
+- Start Mode: AlwaysRunning
+- Idle Timeout: 0 (surekli calissin)
+
+ADIM 5: CONNECTION STRING AYARLA
+-------------------------------------------------------------------------------
+- Application Settings'e ekle:
+  ConnectionStrings__DefaultConnection = [IHS SQL Server connection string]
+  Jwt__Key = [your-secret-key]
+  Jwt__Issuer = KakuCms
+  Jwt__Audience = KakuCmsAdmin
+  ASPNETCORE_ENVIRONMENT = Production
+
+ADIM 6: DATABASE MIGRATION
+-------------------------------------------------------------------------------
+SORUN: dotnet ef komutunu calistiramazsınız (root erisimi yok)
+COZUM 1: Yerel bilgisayardan migration calistir:
+  dotnet ef database update --connection "IHS_CONNECTION_STRING"
+
+COZUM 2: Program.cs'de otomatik migration zaten var (calisacak)
+
+ADIM 7: WEB.CONFIG OLUSTUR (IIS Icin)
+-------------------------------------------------------------------------------
+IHS panelinde veya publish klasorune web.config ekle:
+
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <location path="." inheritInChildApplications="false">
+    <system.webServer>
+      <handlers>
+        <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
+      </handlers>
+      <aspNetCore processPath="dotnet" 
+                  arguments=".\KakuCms.WebApi.dll" 
+                  stdoutLogEnabled="true" 
+                  stdoutLogFile=".\logs\stdout" 
+                  hostingModel="inprocess" />
+    </system.webServer>
+  </location>
+</configuration>
+
+
+AVANTAJLAR
+===============================================================================
++ Ucuz (100 TL/ay)
++ Türk hosting (Türkçe destek)
++ SSL sertifikası genelde dahil
++ SQL Server genelde dahil
++ Kolay yonetim paneli (Plesk/cPanel)
++ Türkiye'den hızlı erişim
+
+
+DEZAVANTAJLAR
+===============================================================================
+- .NET 8.0 desteği belirsiz (sormak gerekir)
+- Docker desteği yok
+- Root erisimi yok
+- Database limitleri olabilir
+- RAM/CPU limitleri olabilir
+- Scaling zor
+- Migration manuel yapılmalı
+- Log dosyalarına erişim sınırlı olabilir
+
+
+ALTERNATIFLER (KARSILASTIRMA)
+===============================================================================
+
+1. IHS HOSTING - 100 TL/ay
+   + Türk hosting, Türkçe destek
+   - .NET 8.0 desteği belirsiz
+   - Docker yok
+   - Limitler olabilir
+
+2. HETZNER CLOUD - ~200 TL/ay (6 EUR)
+   + .NET 8.0 garantili
+   + Docker desteği
+   + Tam kontrol
+   + Daha fazla kaynak
+   - Daha pahalı
+   - İngilizce destek
+
+3. RAILWAY - ~140 TL/ay ($5)
+   + .NET 8.0 garantili
+   + Docker desteği
+   + Otomatik deploy
+   + SSL dahil
+   - Daha pahalı
+   - İngilizce
+
+4. FLY.IO - ~55 TL/ay ($1.94) veya UCRETSIZ
+   + .NET 8.0 garantili
+   + Docker desteği
+   + Ucretsiz tier var
+   - İngilizce
+   - Yeni platform
+
+5. AZURE APP SERVICE - ~400 TL/ay ($13)
+   + Microsoft garantisi
+   + .NET 8.0 garantili
+   + Otomatik scaling
+   + SSL dahil
+   - En pahalı
+
+
+ONERI
+===============================================================================
+
+IHS HOSTING ICIN YAPILMASI GEREKENLER:
+-------------------------------------------------------------------------------
+1. IHS'e sorun:
+   - ".NET 8.0 destekliyor musunuz?"
+   - "SQL Server database limiti ne kadar?"
+   - "RAM/CPU limitleri neler?"
+   - "wwwroot klasorune write permission verebiliyor muyuz?"
+   - "Environment variables ekleyebiliyor muyuz?"
+
+2. Eger .NET 8.0 destekleniyorsa:
+   - IHS hosting kullanılabilir
+   - 100 TL/ay uygun fiyat
+   - Deployment biraz daha manuel olacak
+
+3. Eger .NET 8.0 desteklenmiyorsa:
+   - Projeyi .NET 6.0'a downgrade etmek gerekir (zor)
+   - Veya alternatif hosting kullanmak daha iyi
+
+EN IYI SECENEK:
+-------------------------------------------------------------------------------
+- Bütçe önemliyse ve .NET 8.0 destekleniyorsa: IHS (100 TL/ay)
+- Bütçe varsa ve garantili çözüm istiyorsanız: Hetzner Cloud (200 TL/ay)
+- En kolay deployment istiyorsanız: Railway (140 TL/ay)
+- En ucuz ve modern istiyorsanız: Fly.io (55 TL/ay veya ücretsiz)
+
+
+SONUC
+===============================================================================
+IHS hosting 100 TL/ay ile uygun fiyatlı, ANCAK:
+- .NET 8.0 desteğini mutlaka sorun
+- Eğer destekleniyorsa kullanılabilir
+- Eğer desteklenmiyorsa alternatiflere bakın
+
+Öncelikle IHS'e şu soruları sorun:
+1. .NET 8.0 destekliyor musunuz?
+2. SQL Server database limiti ne kadar?
+3. wwwroot klasorune write permission verebiliyor muyuz?
+
+Bu soruların cevaplarına göre karar verin.
+

@@ -1,0 +1,108 @@
+===============================================================================
+                    IHS HOSTING HIZLI BASLANGIC REHBERI
+              api.kakucms.com Icin 5 Dakikada Deployment
+===============================================================================
+
+ADIM 1: PROJEYI PUBLISH ET
+===============================================================================
+
+Windows'ta:
+-------------------------------------------------------------------------------
+deploy-ihs.bat dosyasini calistir
+
+VEYA manuel:
+-------------------------------------------------------------------------------
+cd C:\Users\umutu\source\repos\KakuCms.Web
+dotnet publish src/Presentation/KakuCms.WebApi/KakuCms.WebApi.csproj -c Release -o ./publish --self-contained false -r win-x64
+
+Sonuc: KakuCms-API-IHS.zip dosyasi olusturuldu
+
+
+ADIM 2: IHS PANEL'E YUKLE
+===============================================================================
+
+1. IHS Panel -> File Manager
+2. httpdocs (veya public_html) klasorune git
+3. KakuCms-API-IHS.zip dosyasini yukle
+4. Zip dosyasina sag tik -> Extract
+5. Zip dosyasini sil
+
+
+ADIM 3: SUBDOMAIN OLUSTUR
+===============================================================================
+
+1. IHS Panel -> Domains -> kakucms.com
+2. Subdomains -> Add Subdomain
+3. Subdomain: api
+4. Document Root: httpdocs
+5. Create
+
+SONUC: api.kakucms.com hazir
+
+
+ADIM 4: DATABASE OLUSTUR
+===============================================================================
+
+1. IHS Panel -> Databases -> Add Database
+2. Database Name: KakuCmsDB
+3. User: KakuCmsUser
+4. Password: [Guclu sifre]
+5. Create
+
+Connection String ornegi:
+Server=localhost;Database=KakuCmsDB;User Id=KakuCmsUser;Password=YourPassword;TrustServerCertificate=True
+
+
+ADIM 5: ENVIRONMENT VARIABLES AYARLA
+===============================================================================
+
+IHS Panel -> Websites & Domains -> api.kakucms.com -> Environment Variables:
+
+ASPNETCORE_ENVIRONMENT = Production
+
+ConnectionStrings__DefaultConnection = Server=localhost;Database=KakuCmsDB;User Id=KakuCmsUser;Password=YourPassword;TrustServerCertificate=True
+
+Jwt__Key = [32+ karakter guclu sifre]
+
+Jwt__Issuer = KakuCms
+
+Jwt__Audience = KakuCmsAdmin
+
+Cors__AllowedOrigins__0 = https://kakucms.com
+Cors__AllowedOrigins__1 = https://www.kakucms.com
+Cors__AllowedOrigins__2 = https://api.kakucms.com
+
+
+ADIM 6: DATABASE MIGRATION
+===============================================================================
+
+Yerel bilgisayarinizda:
+-------------------------------------------------------------------------------
+dotnet ef database update --project src/Infrastructure/KakuCms.Persistence --startup-project src/Presentation/KakuCms.WebApi --connection "IHS_CONNECTION_STRING_BURAYA"
+
+
+ADIM 7: SSL SERTIFIKASI
+===============================================================================
+
+1. IHS Panel -> SSL/TLS Settings
+2. Let's Encrypt sec
+3. Domain: api.kakucms.com
+4. Install Certificate
+5. Force HTTPS: Yes
+
+
+ADIM 8: TEST ET
+===============================================================================
+
+Tarayicida:
+https://api.kakucms.com/health
+
+Postman/Swagger:
+https://api.kakucms.com/swagger (development'ta)
+
+
+SORUN MU VAR?
+===============================================================================
+
+Detayli rehber: docs/IHS-DEPLOYMENT-REHBERI.txt
+

@@ -1,0 +1,965 @@
+===============================================================================
+                    KAKUCMS API - TUM ENDPOINT'LER
+                  Adresler, Ornekler ve Baglanti Rehberi
+===============================================================================
+
+GENEL BILGILER
+===============================================================================
+Base URL (Local):     https://localhost:7001
+Base URL (Staging):   https://staging-api.yourdomain.com
+Base URL (Production): https://api.yourdomain.com
+
+API Version: v1
+Response Format: JSON
+Rate Limit: 100 istek/dakika (genel), 10 istek/dakika (auth)
+
+
+AUTHENTICATION ENDPOINTS
+===============================================================================
+
+1. USER LOGIN
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Auth/login
+Auth:    Public (token gerektirmez)
+
+Request Headers:
+  Content-Type: application/json
+
+Request Body:
+{
+  "userName": "admin",
+  "password": "your_password"
+}
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "userName": "admin",
+    "expiresAt": "2025-12-06T12:00:00Z"
+  },
+  "errors": []
+}
+
+Response 401 Unauthorized:
+{
+  "succeeded": false,
+  "data": null,
+  "errors": ["Kullanici adi veya sifre hatali."]
+}
+
+curl Ornegi:
+curl -X POST https://localhost:7001/api/v1/Auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"userName":"admin","password":"your_password"}'
+
+JavaScript Ornegi:
+const response = await fetch('https://localhost:7001/api/v1/Auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userName: 'admin',
+    password: 'your_password'
+  })
+});
+const result = await response.json();
+if (result.succeeded) {
+  localStorage.setItem('token', result.data.token);
+}
+
+
+2. USER REGISTER
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Auth/register
+Auth:    Public (token gerektirmez)
+
+Request Headers:
+  Content-Type: application/json
+
+Request Body:
+{
+  "userName": "newuser",
+  "email": "user@example.com",
+  "password": "SecurePassword123!",
+  "displayName": "New User"
+}
+
+Response 201 Created:
+{
+  "succeeded": true,
+  "data": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "errors": []
+}
+
+curl Ornegi:
+curl -X POST https://localhost:7001/api/v1/Auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"userName":"newuser","email":"user@example.com","password":"SecurePassword123!","displayName":"New User"}'
+
+
+POSTS ENDPOINTS
+===============================================================================
+
+3. GET ALL POSTS (PAGINATED)
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Posts?page=1&pageSize=10&search=test
+Auth:    Public (token gerektirmez)
+
+Query Parameters:
+  page      - Sayfa numarasi (default: 1)
+  pageSize  - Sayfa basi kayit (default: 10)
+  search    - Arama terimi (opsiyonel)
+
+Request Headers:
+  Content-Type: application/json
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "items": [
+      {
+        "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "title": "My Blog Post",
+        "slug": "my-blog-post",
+        "content": "Post content...",
+        "summary": "Brief summary",
+        "authorId": "user-guid",
+        "status": "Published",
+        "publishedAt": "2025-12-06T10:00:00Z",
+        "createdAt": "2025-12-05T10:00:00Z",
+        "categories": [...],
+        "tags": [...]
+      }
+    ],
+    "page": 1,
+    "pageSize": 10,
+    "totalCount": 50
+  },
+  "errors": []
+}
+
+curl Ornegi:
+curl -X GET "https://localhost:7001/api/v1/Posts?page=1&pageSize=10"
+
+JavaScript Ornegi:
+const response = await fetch('https://localhost:7001/api/v1/Posts?page=1&pageSize=10');
+const result = await response.json();
+const posts = result.data.items;
+const totalPages = Math.ceil(result.data.totalCount / result.data.pageSize);
+
+
+4. GET POST BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Posts/{id}
+Auth:    Public (token gerektirmez)
+
+Path Parameters:
+  id - Post GUID
+
+curl Ornegi:
+curl -X GET https://localhost:7001/api/v1/Posts/3fa85f64-5717-4562-b3fc-2c963f66afa6
+
+
+5. CREATE POST
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Posts
+Auth:    REQUIRED (JWT token)
+
+Request Headers:
+  Content-Type: application/json
+  Authorization: Bearer {token}
+
+Request Body:
+{
+  "title": "My First Post",
+  "slug": "my-first-post",
+  "content": "This is the content of my blog post...",
+  "summary": "Optional brief summary",
+  "authorId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "categoryIds": [
+    "category-guid-1",
+    "category-guid-2"
+  ],
+  "tagIds": [
+    "tag-guid-1",
+    "tag-guid-2"
+  ]
+}
+
+Response 201 Created:
+{
+  "succeeded": true,
+  "data": "new-post-guid",
+  "errors": []
+}
+
+curl Ornegi:
+curl -X POST https://localhost:7001/api/v1/Posts \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -d '{
+    "title": "My First Post",
+    "slug": "my-first-post",
+    "content": "Content here...",
+    "authorId": "user-guid"
+  }'
+
+JavaScript Ornegi:
+const token = localStorage.getItem('token');
+const response = await fetch('https://localhost:7001/api/v1/Posts', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    title: 'My First Post',
+    slug: 'my-first-post',
+    content: 'Content here...',
+    authorId: 'user-guid'
+  })
+});
+
+
+6. UPDATE POST
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Posts/{id}
+Auth:    REQUIRED (JWT token)
+
+Request Headers:
+  Content-Type: application/json
+  Authorization: Bearer {token}
+
+Request Body:
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "title": "Updated Title",
+  "slug": "updated-slug",
+  "content": "Updated content...",
+  "summary": "Updated summary",
+  "categoryIds": [...],
+  "tagIds": [...]
+}
+
+Response 204 No Content
+
+curl Ornegi:
+curl -X PUT https://localhost:7001/api/v1/Posts/3fa85f64-5717-4562-b3fc-2c963f66afa6 \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"3fa85f64-5717-4562-b3fc-2c963f66afa6","title":"Updated",...}'
+
+
+7. DELETE POST
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Posts/{id}
+Auth:    REQUIRED (JWT token)
+
+Request Headers:
+  Authorization: Bearer {token}
+
+Response 204 No Content
+
+curl Ornegi:
+curl -X DELETE https://localhost:7001/api/v1/Posts/3fa85f64-5717-4562-b3fc-2c963f66afa6 \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+
+CATEGORIES ENDPOINTS
+===============================================================================
+
+8. GET CATEGORY TREE
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Categories/tree
+Auth:    Public
+
+Response: Hierarchical category structure
+
+curl Ornegi:
+curl -X GET https://localhost:7001/api/v1/Categories/tree
+
+
+9. GET CATEGORY BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Categories/{id}
+Auth:    Public
+
+
+10. CREATE CATEGORY
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Categories
+Auth:    REQUIRED
+
+Request Body:
+{
+  "name": "Technology",
+  "slug": "technology",
+  "parentId": null
+}
+
+
+11. UPDATE CATEGORY
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Categories/{id}
+Auth:    REQUIRED
+
+
+12. DELETE CATEGORY
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Categories/{id}
+Auth:    REQUIRED
+
+
+TAGS ENDPOINTS
+===============================================================================
+
+13. GET ALL TAGS
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Tags
+Auth:    Public
+
+curl Ornegi:
+curl -X GET https://localhost:7001/api/v1/Tags
+
+
+14. GET TAG BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Tags/{id}
+Auth:    Public
+
+
+15. CREATE TAG
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Tags
+Auth:    REQUIRED
+
+Request Body:
+{
+  "name": "ASP.NET",
+  "slug": "aspnet"
+}
+
+
+16. UPDATE TAG
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Tags/{id}
+Auth:    REQUIRED
+
+
+17. DELETE TAG
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Tags/{id}
+Auth:    REQUIRED
+
+
+PAGES ENDPOINTS
+===============================================================================
+
+18. GET ALL PAGES
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Pages
+Auth:    Public
+
+
+19. GET PAGE BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Pages/{id}
+Auth:    Public
+
+
+20. GET PAGE BY SLUG
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Pages/by-slug/{slug}
+Auth:    Public
+
+Ornek:
+curl -X GET https://localhost:7001/api/v1/Pages/by-slug/about-us
+
+
+21. CREATE PAGE
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Pages
+Auth:    REQUIRED
+
+
+22. UPDATE PAGE
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Pages/{id}
+Auth:    REQUIRED
+
+
+23. PUBLISH PAGE
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Pages/{id}/publish
+Auth:    REQUIRED
+
+
+24. DELETE PAGE
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Pages/{id}
+Auth:    REQUIRED
+
+
+MEDIA ENDPOINTS
+===============================================================================
+
+25. UPLOAD FILE
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Media/upload
+Auth:    REQUIRED
+Content-Type: multipart/form-data
+Max Size: 50MB
+
+Request:
+  Form field: file (binary)
+
+Supported formats:
+  Images: jpg, jpeg, png, gif, webp
+  Videos: mp4, mov, avi, mkv
+  Audio:  mp3, wav, ogg
+
+Response 200 OK:
+{
+  "id": "file-guid",
+  "url": "/uploads/2025/12/guid.jpg",
+  "mediaType": "Image"
+}
+
+curl Ornegi:
+curl -X POST https://localhost:7001/api/v1/Media/upload \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@/path/to/image.jpg"
+
+JavaScript Ornegi:
+const formData = new FormData();
+formData.append('file', fileInput.files[0]);
+
+const token = localStorage.getItem('token');
+const response = await fetch('https://localhost:7001/api/v1/Media/upload', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  },
+  body: formData
+});
+
+const result = await response.json();
+console.log('File URL:', result.url);
+
+
+26. GET ALL MEDIA FILES
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Media?page=1&pageSize=20
+Auth:    REQUIRED
+
+
+27. DELETE MEDIA FILE
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Media/{id}?deletedBy=username
+Auth:    REQUIRED
+
+
+SLIDERS ENDPOINTS
+===============================================================================
+
+28. GET ALL SLIDERS
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Sliders
+Auth:    Public
+
+
+29. GET SLIDER BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Sliders/{id}
+Auth:    Public
+
+
+30. CREATE SLIDER
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Sliders
+Auth:    REQUIRED
+
+
+31. UPDATE SLIDER
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Sliders/{id}
+Auth:    REQUIRED
+
+
+32. ADD SLIDER ITEM
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/Sliders/{id}/items
+Auth:    REQUIRED
+
+
+33. DELETE SLIDER
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/Sliders/{id}
+Auth:    REQUIRED
+
+
+SETTINGS ENDPOINTS
+===============================================================================
+
+34. GET THEME SETTINGS (RENK AYARLARI)
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Settings/theme
+Auth:    Public
+
+Response:
+{
+  "succeeded": true,
+  "data": {
+    "id": "guid",
+    "primaryColor": "#3B82F6",
+    "secondaryColor": "#8B5CF6",
+    "backgroundColor": "#FFFFFF",
+    "textColor": "#1F2937"
+  }
+}
+
+curl Ornegi:
+curl -X GET https://localhost:7001/api/v1/Settings/theme
+
+
+35. UPDATE THEME SETTINGS
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Settings/theme
+Auth:    REQUIRED
+
+Request Body:
+{
+  "primaryColor": "#3B82F6",
+  "secondaryColor": "#8B5CF6",
+  "backgroundColor": "#FFFFFF",
+  "textColor": "#1F2937"
+}
+
+curl Ornegi:
+curl -X PUT https://localhost:7001/api/v1/Settings/theme \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"primaryColor":"#3B82F6","secondaryColor":"#8B5CF6","backgroundColor":"#FFFFFF","textColor":"#1F2937"}'
+
+
+36. GET COMMENT SETTINGS (YORUM AYARLARI)
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Settings/comments
+Auth:    Public
+
+Response:
+{
+  "succeeded": true,
+  "data": {
+    "isEnabled": true,
+    "requireApproval": true,
+    "allowAnonymous": false,
+    "requireEmail": true,
+    "allowReplies": true,
+    "maxDepth": 3,
+    "enableRecaptcha": false
+  }
+}
+
+
+37. UPDATE COMMENT SETTINGS
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Settings/comments
+Auth:    REQUIRED
+
+Request Body:
+{
+  "isEnabled": true,
+  "requireApproval": true,
+  "allowAnonymous": false,
+  "requireEmail": true,
+  "allowReplies": true,
+  "maxDepth": 3,
+  "enableRecaptcha": false,
+  "recaptchaSiteKey": null,
+  "recaptchaSecretKey": null
+}
+
+
+38. GET CONTACT SETTINGS (ILETISIM BILGILERI)
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Settings/contact
+Auth:    Public
+
+Response:
+{
+  "succeeded": true,
+  "data": {
+    "email": "contact@yourdomain.com",
+    "phone": "+90 555 123 4567",
+    "address": "Istanbul, Turkey",
+    "workingHours": "Mon-Fri: 9:00-18:00",
+    "googleMapsUrl": "https://maps.google.com/...",
+    "facebookUrl": "https://facebook.com/yourpage",
+    "twitterUrl": "https://twitter.com/yourhandle",
+    "instagramUrl": "https://instagram.com/yourhandle",
+    "linkedInUrl": "https://linkedin.com/company/yourcompany",
+    "youTubeUrl": "https://youtube.com/@yourchannel",
+    "showContactForm": true
+  }
+}
+
+
+39. UPDATE CONTACT SETTINGS
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Settings/contact
+Auth:    REQUIRED
+
+Request Body:
+{
+  "email": "contact@yourdomain.com",
+  "phone": "+90 555 123 4567",
+  "address": "Istanbul, Turkey",
+  "workingHours": "Mon-Fri: 9:00-18:00",
+  "googleMapsUrl": "https://maps.google.com/...",
+  "facebookUrl": "https://facebook.com/yourpage",
+  "twitterUrl": "https://twitter.com/yourhandle",
+  "instagramUrl": "https://instagram.com/yourhandle",
+  "linkedInUrl": "https://linkedin.com/company/yourcompany",
+  "youTubeUrl": "https://youtube.com/@yourchannel",
+  "showContactForm": true
+}
+
+
+40. GET ADS SETTINGS
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Settings/ads
+Auth:    REQUIRED
+
+
+41. UPDATE ADS SETTINGS
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Settings/ads
+Auth:    REQUIRED
+
+
+42. GET HOME SECTION VISIBILITY
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/Settings/home-sections
+Auth:    Public
+
+
+43. UPDATE HOME SECTION VISIBILITY
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/Settings/home-sections
+Auth:    REQUIRED
+
+
+MENU ITEMS ENDPOINTS
+===============================================================================
+
+44. GET ALL MENU ITEMS
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/MenuItems
+Auth:    Public
+
+Response:
+[
+  {
+    "id": "99999999-9999-9999-9999-999999999999",
+    "title": "Ana Sayfa",
+    "url": "/",
+    "order": 1,
+    "isActive": true,
+    "parentId": null,
+    "children": []
+  },
+  {
+    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "title": "Hakkımızda",
+    "url": "/hakkimizda",
+    "order": 2,
+    "isActive": true,
+    "parentId": null,
+    "children": [
+      {
+        "id": "child-guid",
+        "title": "Ekibimiz",
+        "url": "/hakkimizda/ekibimiz",
+        "order": 1,
+        "isActive": true,
+        "parentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "children": []
+      }
+    ]
+  }
+]
+
+curl Example:
+curl -X GET https://localhost:7001/api/v1/MenuItems
+
+
+45. GET MENU ITEM BY ID
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/api/v1/MenuItems/{id}
+Auth:    Public
+
+Response:
+{
+  "id": "99999999-9999-9999-9999-999999999999",
+  "title": "Ana Sayfa",
+  "url": "/",
+  "order": 1,
+  "isActive": true,
+  "parentId": null,
+  "children": []
+}
+
+curl Example:
+curl -X GET https://localhost:7001/api/v1/MenuItems/99999999-9999-9999-9999-999999999999
+
+
+46. CREATE MENU ITEM
+-------------------------------------------------------------------------------
+Method:  POST
+URL:     https://localhost:7001/api/v1/MenuItems
+Auth:    REQUIRED
+
+Request Body:
+{
+  "title": "İletişim",
+  "url": "/iletisim",
+  "order": 3,
+  "parentId": null
+}
+
+Request Body (Alt Menü):
+{
+  "title": "Ekibimiz",
+  "url": "/hakkimizda/ekibimiz",
+  "order": 1,
+  "parentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+}
+
+Response 201:
+{
+  "id": "new-menu-guid"
+}
+
+curl Example:
+curl -X POST https://localhost:7001/api/v1/MenuItems \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "İletişim",
+    "url": "/iletisim",
+    "order": 3,
+    "parentId": null
+  }'
+
+
+47. UPDATE MENU ITEM
+-------------------------------------------------------------------------------
+Method:  PUT
+URL:     https://localhost:7001/api/v1/MenuItems/{id}
+Auth:    REQUIRED
+
+Request Body:
+{
+  "id": "menu-guid",
+  "title": "Güncellenmiş Menü",
+  "url": "/guncellenmis-url",
+  "order": 5,
+  "isActive": true,
+  "parentId": null
+}
+
+Response 204: No Content
+
+curl Example:
+curl -X PUT https://localhost:7001/api/v1/MenuItems/menu-guid \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "menu-guid",
+    "title": "Güncellenmiş Menü",
+    "url": "/guncellenmis-url",
+    "order": 5,
+    "isActive": true,
+    "parentId": null
+  }'
+
+
+48. DELETE MENU ITEM
+-------------------------------------------------------------------------------
+Method:  DELETE
+URL:     https://localhost:7001/api/v1/MenuItems/{id}
+Auth:    REQUIRED
+
+Response 204: No Content
+
+curl Example:
+curl -X DELETE https://localhost:7001/api/v1/MenuItems/menu-guid \
+  -H "Authorization: Bearer {token}"
+
+
+HEALTH CHECK ENDPOINTS
+===============================================================================
+
+49. HEALTH CHECK
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/health
+Auth:    Public
+
+Response:
+{
+  "status": "Healthy",
+  "duration": "00:00:00.0234567",
+  "entries": {
+    "database": {
+      "status": "Healthy",
+      "duration": "00:00:00.0123456"
+    },
+    "self": {
+      "status": "Healthy"
+    }
+  }
+}
+
+
+50. READINESS CHECK
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/health/ready
+Auth:    Public
+
+
+51. LIVENESS CHECK
+-------------------------------------------------------------------------------
+Method:  GET
+URL:     https://localhost:7001/health/live
+Auth:    Public
+
+
+ORNEK WORKFLOW: BLOG POST YAYINLAMA
+===============================================================================
+
+1. Login
+curl -X POST https://localhost:7001/api/v1/Auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"userName":"admin","password":"pass"}'
+
+2. Resim Yukle
+curl -X POST https://localhost:7001/api/v1/Media/upload \
+  -H "Authorization: Bearer {token}" \
+  -F "file=@image.jpg"
+
+3. Kategori Olustur
+curl -X POST https://localhost:7001/api/v1/Categories \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Tech","slug":"tech"}'
+
+4. Post Olustur
+curl -X POST https://localhost:7001/api/v1/Posts \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title":"My Post",
+    "slug":"my-post",
+    "content":"Content...",
+    "authorId":"user-guid",
+    "categoryIds":["category-guid"]
+  }'
+
+5. Yayinlanan Postlari Goster
+curl -X GET https://localhost:7001/api/v1/Posts
+
+
+HATA KODLARI
+===============================================================================
+200 OK                  - Basarili
+201 Created             - Kayit olusturuldu
+204 No Content          - Basarili, response body yok
+400 Bad Request         - Validation hatasi
+401 Unauthorized        - Token gerekli/gecersiz
+403 Forbidden           - Yetkisiz erisim
+404 Not Found           - Kayit bulunamadi
+429 Too Many Requests   - Rate limit asildi
+500 Internal Error      - Sunucu hatasi
+
+
+RATE LIMITING
+===============================================================================
+Genel:          100 istek/dakika
+Auth:           10 istek/dakika
+Media Upload:   10 istek/dakika
+
+Response Headers:
+  X-Rate-Limit-Limit: 100
+  X-Rate-Limit-Remaining: 95
+  X-Rate-Limit-Reset: 1638360000
+  Retry-After: 60 (429 hatasi durumunda)
+
+
+TOPLAM ENDPOINT SAYISI: 51
+===============================================================================
+
+Public Endpoints (Token gerektirmez):   26
+Protected Endpoints (Token gerekli):   25
+
+Detayli bilgi:
+  Swagger UI:               https://localhost:7001/swagger
+  Settings Guide:           docs/SETTINGS-GUIDE.txt
+  Menu & Settings Guide:    docs/MENU-AND-SETTINGS-GUIDE.txt
+  Request/Response Guide:   docs/API-REQUEST-RESPONSE-EXAMPLES.txt
+  Deployment Guide:         docs/DEPLOYMENT-ROADMAP.txt
+
+===============================================================================
+                        Son Guncelleme: 2025-12-06
+                              API Version: v1.0
+===============================================================================
+

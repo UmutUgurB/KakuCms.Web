@@ -1,0 +1,496 @@
+===============================================================================
+                    KAKUCMS API DOCUMENTATION GUIDE
+                  Swagger UI ile API Dokumantasyonu
+===============================================================================
+
+ICINDEKILER
+===============================================================================
+1. Swagger UI'ye Erisim
+2. API'yi Test Etme
+3. Authentication (JWT Token Kullanimi)
+4. Endpoint'leri Kesfetme
+5. Request/Response Ornekleri
+6. Hata Kodlari
+7. Rate Limiting
+8. Postman/Insomnia Export
+9. Frontend Developer Icin Ipuclari
+
+
+1. SWAGGER UI'YE ERISIM
+===============================================================================
+
+Development Ortami:
+-------------------------------------------------------------------------------
+URL: https://localhost:7XXX/swagger
+(Port numarasi launchSettings.json'da tanimlidir)
+
+Tarayicida acin ve otomatik olarak API dokumantasyonu gorunecektir.
+
+Swagger UI Ozellikleri:
+- Tum endpoint'leri goruntuleme
+- Interactive test (Try it out)
+- Request/Response sema bilgileri
+- Authentication ile test
+- Ornek request/response degerleri
+
+
+2. API'YI TEST ETME
+===============================================================================
+
+Adim 1: Endpoint Secimi
+-------------------------------------------------------------------------------
+Swagger UI'da sol tarafta gruplar halinde endpoint'ler listelenir:
+- Authentication
+- Posts
+- Categories
+- Tags
+- Pages
+- Sliders
+- Media
+- Settings
+
+Adim 2: "Try it out" Butonuna Tiklayin
+-------------------------------------------------------------------------------
+Herhangi bir endpoint'in yanindaki "Try it out" butonuna tiklayin.
+
+Adim 3: Parametreleri Girin
+-------------------------------------------------------------------------------
+- Path parameters (URL'deki {id} gibi)
+- Query parameters (?page=1&pageSize=10)
+- Request body (JSON formatinda)
+
+Adim 4: "Execute" Butonuna Tiklayin
+-------------------------------------------------------------------------------
+Request gonderilir ve asagida response goruntulenir:
+- HTTP Status Code
+- Response Body (JSON)
+- Response Headers
+- Curl komutu (kopyalanabilir)
+
+
+3. AUTHENTICATION (JWT TOKEN KULLANIMI)
+===============================================================================
+
+Adim 1: Login Endpoint'ini Kullanin
+-------------------------------------------------------------------------------
+POST /api/v1/Auth/login
+
+Request Body:
+{
+  "userName": "admin",
+  "password": "your_password"
+}
+
+Response:
+{
+  "succeeded": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIs...",
+    "userName": "admin",
+    "expiresAt": "2025-12-06T12:00:00Z"
+  }
+}
+
+Adim 2: Token'i Kopyalayin
+-------------------------------------------------------------------------------
+Response'taki "token" degerini kopyalayin (Bearer kelimesi olmadan).
+
+Adim 3: Authorize Butonuna Tiklayin
+-------------------------------------------------------------------------------
+Swagger UI'nin sag ust kosesindeki "Authorize" butonuna tiklayin.
+
+Adim 4: Token'i Girin
+-------------------------------------------------------------------------------
+Acilan modal'da "Bearer " yazin ve ardindan token'i yapisirin:
+Bearer eyJhbGciOiJIUzI1NiIs...
+
+"Authorize" butonuna tiklayin.
+
+Adim 5: Protected Endpoint'leri Test Edin
+-------------------------------------------------------------------------------
+Artik kilit simgeli endpoint'leri test edebilirsiniz.
+Token otomatik olarak tum isteklere eklenir.
+
+
+4. ENDPOINT'LERI KESFETME
+===============================================================================
+
+Her Endpoint Icin Gorunen Bilgiler:
+-------------------------------------------------------------------------------
+- HTTP Method (GET, POST, PUT, DELETE)
+- URL path
+- Aciklama (Summary)
+- Detayli bilgi (Description)
+- Parametreler (Path, Query, Body)
+- Response type'lari ve status code'lari
+- Ornek degerler
+
+Endpoint Gruplari:
+-------------------------------------------------------------------------------
+
+Authentication (Public)
+  POST /api/v1/Auth/login          - Kullanici giris
+  POST /api/v1/Auth/register       - Yeni kullanici kayit
+
+Posts (Mixed)
+  GET  /api/v1/Posts                - Tum postlar (Public)
+  GET  /api/v1/Posts/{id}           - Post detay (Public)
+  POST /api/v1/Posts                - Yeni post (Protected)
+  PUT  /api/v1/Posts/{id}           - Post guncelle (Protected)
+  DELETE /api/v1/Posts/{id}         - Post sil (Protected)
+
+Categories (Mixed)
+  GET  /api/v1/Categories/tree      - Kategori agaci (Public)
+  GET  /api/v1/Categories/{id}      - Kategori detay (Public)
+  POST /api/v1/Categories           - Yeni kategori (Protected)
+  PUT  /api/v1/Categories/{id}      - Kategori guncelle (Protected)
+  DELETE /api/v1/Categories/{id}    - Kategori sil (Protected)
+
+Media (Protected)
+  POST /api/v1/Media/upload         - Dosya yukle (Max 50MB)
+  GET  /api/v1/Media                - Medya listesi
+  DELETE /api/v1/Media/{id}         - Medya sil
+
+Health & Monitoring
+  GET  /health                      - Genel saglik durumu
+  GET  /health/ready                - Readiness check
+  GET  /health/live                 - Liveness check
+
+
+5. REQUEST/RESPONSE ORNEKLERI
+===============================================================================
+
+Ornek 1: Post Olusturma
+-------------------------------------------------------------------------------
+POST /api/v1/Posts
+Authorization: Bearer {token}
+
+Request:
+{
+  "title": "My First Blog Post",
+  "slug": "my-first-blog-post",
+  "content": "This is the content of my post...",
+  "summary": "A brief summary",
+  "authorId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "categoryIds": [
+    "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  ],
+  "tagIds": [
+    "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  ]
+}
+
+Response 201 Created:
+{
+  "succeeded": true,
+  "data": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "errors": []
+}
+
+Ornek 2: Paginated List
+-------------------------------------------------------------------------------
+GET /api/v1/Posts?page=1&pageSize=10&search=test
+
+Response 200 OK:
+{
+  "succeeded": true,
+  "data": {
+    "items": [...],
+    "page": 1,
+    "pageSize": 10,
+    "totalCount": 50
+  },
+  "errors": []
+}
+
+Ornek 3: File Upload
+-------------------------------------------------------------------------------
+POST /api/v1/Media/upload
+Authorization: Bearer {token}
+Content-Type: multipart/form-data
+
+Form Data:
+file: [binary file data]
+
+Response 200 OK:
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "url": "/uploads/2025/12/guid.jpg",
+  "mediaType": "Image"
+}
+
+
+6. HATA KODLARI
+===============================================================================
+
+200 OK
+  Basarili GET istegi
+
+201 Created
+  Basarili POST istegi, yeni kaynak olusturuldu
+
+204 No Content
+  Basarili PUT/DELETE istegi, response body yok
+
+400 Bad Request
+  Validation hatasi veya gecersiz parametreler
+  Response'ta "errors" array'inde detaylar var
+
+401 Unauthorized
+  Authentication gerekli veya token gecersiz
+  Cozum: Login olun ve token'i gonderin
+
+403 Forbidden
+  Yetkisiz erisim
+  Cozum: Kullanicinin yeterli yetkisi yok
+
+404 Not Found
+  Kaynak bulunamadi
+  Cozum: ID'yi kontrol edin
+
+429 Too Many Requests
+  Rate limit asildi
+  Response header'inda "Retry-After" degeri var
+  Cozum: Belirtilen sure kadar bekleyin
+
+500 Internal Server Error
+  Sunucu hatasi
+  Cozum: Log dosyalarini kontrol edin
+
+
+7. RATE LIMITING
+===============================================================================
+
+Genel Kurallar:
+-------------------------------------------------------------------------------
+- Genel endpoint'ler: 100 istek/dakika per IP
+- Auth endpoint'leri: 10 istek/dakika per IP
+- Media upload: 10 istek/dakika per IP
+
+Response Headers (Her istekte doner):
+-------------------------------------------------------------------------------
+X-Rate-Limit-Limit: 100
+X-Rate-Limit-Remaining: 95
+X-Rate-Limit-Reset: 1638360000
+
+429 Hatasi Aldiginizda:
+-------------------------------------------------------------------------------
+Response Header:
+Retry-After: 60
+
+Belirtilen saniye kadar bekleyip tekrar deneyin.
+
+
+8. POSTMAN/INSOMNIA EXPORT
+===============================================================================
+
+OpenAPI JSON Export:
+-------------------------------------------------------------------------------
+1. Swagger UI'yi acin
+2. Swagger JSON'u indirin:
+   URL: https://localhost:7XXX/swagger/v1/swagger.json
+3. Sag tik -> Save As -> swagger.json
+
+Postman'e Import:
+-------------------------------------------------------------------------------
+1. Postman'i acin
+2. Import -> File -> swagger.json secin
+3. Generate Collection tiklayin
+4. Collection olusturuldu!
+
+Environment Variables Olusturun:
+-------------------------------------------------------------------------------
+Postman'de yeni environment olusturun:
+
+Development:
+  baseUrl: https://localhost:7001
+  token: (login'den sonra buraya yapistirilacak)
+
+Production:
+  baseUrl: https://api.yourdomain.com
+  token: (login'den sonra buraya yapistirilacak)
+
+Kullanim:
+  {{baseUrl}}/api/v1/Posts
+  Authorization: Bearer {{token}}
+
+
+9. FRONTEND DEVELOPER ICIN IPUCLARI
+===============================================================================
+
+API Base URL:
+-------------------------------------------------------------------------------
+Development: https://localhost:7XXX
+Staging: https://staging-api.yourdomain.com
+Production: https://api.yourdomain.com
+
+Tum Request'lerde:
+-------------------------------------------------------------------------------
+Headers:
+  Content-Type: application/json
+  Accept: application/json
+
+Protected Endpoint'ler Icin:
+  Authorization: Bearer {token}
+
+Versioning:
+-------------------------------------------------------------------------------
+API versioned, her endpoint'te version belirtin:
+  /api/v1/Posts
+  /api/v2/Posts (gelecekte)
+
+Pagination:
+-------------------------------------------------------------------------------
+Tum list endpoint'leri paginated:
+  ?page=1&pageSize=10
+
+Response Format:
+  {
+    "succeeded": true,
+    "data": {
+      "items": [...],
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 100
+    },
+    "errors": []
+  }
+
+Toplam sayfa hesaplama:
+  totalPages = Math.ceil(totalCount / pageSize)
+
+Error Handling:
+-------------------------------------------------------------------------------
+Her response'ta "succeeded" boolean degeri var:
+
+if (response.succeeded) {
+  const data = response.data;
+} else {
+  const errors = response.errors; // array of strings
+  console.error(errors);
+}
+
+Authentication Flow:
+-------------------------------------------------------------------------------
+1. Login endpoint'ini cagir
+2. Token'i local storage'a kaydet
+3. Her istekte header'a ekle:
+   Authorization: `Bearer ${token}`
+4. 401 hatasi alirsan, yeniden login yap
+5. Token expire suresi response'ta "expiresAt" field'inda
+
+Ornek JavaScript Code:
+-------------------------------------------------------------------------------
+// Login
+async function login(username, password) {
+  const response = await fetch('https://localhost:7001/api/v1/Auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userName: username, password: password })
+  });
+  
+  const result = await response.json();
+  
+  if (result.succeeded) {
+    localStorage.setItem('token', result.data.token);
+    return result.data;
+  } else {
+    throw new Error(result.errors.join(', '));
+  }
+}
+
+// Protected Request
+async function getPosts(page = 1) {
+  const token = localStorage.getItem('token');
+  
+  const response = await fetch(
+    `https://localhost:7001/api/v1/Posts?page=${page}&pageSize=10`,
+    {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    }
+  );
+  
+  const result = await response.json();
+  
+  if (result.succeeded) {
+    return result.data;
+  } else {
+    throw new Error(result.errors.join(', '));
+  }
+}
+
+// File Upload
+async function uploadFile(file) {
+  const token = localStorage.getItem('token');
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  const response = await fetch('https://localhost:7001/api/v1/Media/upload', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    body: formData
+  });
+  
+  return await response.json();
+}
+
+TypeScript Interface Ornekleri:
+-------------------------------------------------------------------------------
+interface ApiResponse<T> {
+  succeeded: boolean;
+  data?: T;
+  errors: string[];
+}
+
+interface Post {
+  id: string;
+  title: string;
+  slug: string;
+  content: string;
+  summary?: string;
+  authorId: string;
+  status: 'Draft' | 'Published';
+  publishedAt?: string;
+  createdAt: string;
+  categories: Category[];
+  tags: Tag[];
+}
+
+interface PaginatedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+CORS:
+-------------------------------------------------------------------------------
+Development ortaminda CORS izinleri tam acik.
+Production'da sadece belirli domain'ler izin verilecek.
+
+Eger CORS hatasi aliyorsaniz:
+- Backend'ci ile iletisime gecin
+- Domain'inizi whitelist'e eklemesini isteyin
+
+
+===============================================================================
+                              DESTEK & ILETISIM
+===============================================================================
+
+Swagger UI: https://localhost:7XXX/swagger
+Health Check: https://localhost:7XXX/health
+
+Sorulariniz icin:
+- GitHub Issues
+- Development team
+
+Dokumantasyon guncelleme tarihi: 2025-12-06
+API Version: v1.0
+
+===============================================================================
+

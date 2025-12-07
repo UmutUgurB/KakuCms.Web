@@ -1,0 +1,143 @@
+===============================================================================
+                    KAKUCMS HIZLI DEPLOYMENT REHBERI
+===============================================================================
+
+EN UCUZ VE KOLAY YOL: HETZNER CLOUD
+===============================================================================
+
+1. HETZNER CLOUD SERVER OLUSTUR
+-------------------------------------------------------------------------------
+- Website: https://www.hetzner.com/cloud
+- Hesap ac, payment method ekle
+- Add Server -> Ubuntu 22.04, CX21 (6 EUR/ay)
+- Location: Nuremberg
+- Create & Buy
+
+2. SERVER'A BAGLAN
+-------------------------------------------------------------------------------
+ssh root@YOUR_SERVER_IP
+
+3. DOCKER KUR
+-------------------------------------------------------------------------------
+apt update
+apt install -y docker.io docker-compose git
+systemctl enable docker
+systemctl start docker
+
+4. PROJE YUKLE
+-------------------------------------------------------------------------------
+git clone YOUR_REPO_URL
+cd KakuCms.Web
+
+VEYA SCP ile:
+scp -r . root@YOUR_SERVER_IP:/opt/kakucms
+ssh root@YOUR_SERVER_IP
+cd /opt/kakucms
+
+5. ENVIRONMENT VARIABLES AYARLA
+-------------------------------------------------------------------------------
+cp .env.example .env
+nano .env
+
+JWT_KEY=your-super-secret-256-bit-key-min-32-chars
+DB_PASSWORD=YourStrong@Password123
+CORS_ORIGIN_1=https://yourdomain.com
+CORS_ORIGIN_2=https://www.yourdomain.com
+
+6. DOCKER-COMPOSE CALISTIR
+-------------------------------------------------------------------------------
+docker-compose build
+docker-compose up -d
+
+7. LOGLARI KONTROL ET
+-------------------------------------------------------------------------------
+docker-compose logs -f api
+
+8. TEST ET
+-------------------------------------------------------------------------------
+curl http://localhost:8080/health
+
+9. NGINX REVERSE PROXY (OPSIYONEL)
+-------------------------------------------------------------------------------
+apt install -y nginx
+nano /etc/nginx/sites-available/kakucms
+
+server {
+    listen 80;
+    server_name api.yourdomain.com;
+    location / {
+        proxy_pass http://localhost:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+
+ln -s /etc/nginx/sites-available/kakucms /etc/nginx/sites-enabled/
+nginx -t
+systemctl reload nginx
+
+10. SSL SERTIFIKASI
+-------------------------------------------------------------------------------
+apt install -y certbot python3-certbot-nginx
+certbot --nginx -d api.yourdomain.com
+
+TOPLAM MALIYET: 6 EUR/ay + Domain (~10 EUR/yil)
+
+
+ALTERNATIF: RAILWAY (EN KOLAY)
+===============================================================================
+
+1. https://railway.app - GitHub ile giris
+2. New Project -> Deploy from GitHub repo
+3. Database ekle (PostgreSQL veya MySQL)
+4. Environment Variables:
+   - JWT_KEY=your-secret-key
+   - ASPNETCORE_ENVIRONMENT=Production
+5. Deploy otomatik baslar
+6. Domain: https://yourproject.up.railway.app
+
+TOPLAM MALIYET: $5/ay + Domain
+
+
+ALTERNATIF: FLY.IO (UCRETSIZ TIER)
+===============================================================================
+
+1. fly auth signup
+2. fly launch
+3. fly secrets set JWT_KEY=your-secret-key
+4. fly deploy
+
+TOPLAM MALIYET: Ucretsiz (free tier) veya $1.94/ay
+
+
+PRODUCTION CHECKLIST
+===============================================================================
+
+DEPLOYMENT ONCESI:
+[ ] JWT Key environment variable'a tasindi
+[ ] Connection string environment variable'a tasindi
+[ ] CORS AllowedOrigins production domain'leriyle guncellendi
+[ ] Domain name satin alindi
+[ ] DNS kayitlari yapildi
+
+DEPLOYMENT SONRASI:
+[ ] Health check calisiyor (/health)
+[ ] API endpoint'leri erisilebilir
+[ ] Authentication calisiyor
+[ ] HTTPS aktif
+[ ] Logs yaziliyor
+
+
+TROUBLESHOOTING
+===============================================================================
+
+Container baslamiyor:
+docker-compose logs api
+
+Database baglanamiyor:
+docker-compose logs db
+docker-compose exec db /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P YourStrong@Password123 -Q "SELECT 1"
+
+Restart:
+docker-compose restart api
+

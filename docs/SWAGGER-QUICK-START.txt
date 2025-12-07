@@ -1,0 +1,147 @@
+===============================================================================
+                        SWAGGER QUICK START GUIDE
+                   5 Dakikada API Dokumantasyonunu Kullan
+===============================================================================
+
+HIZLI BASLANGIC
+===============================================================================
+
+1. SWAGGER'I AC
+-------------------------------------------------------------------------------
+https://localhost:7XXX/swagger
+
+
+2. LOGIN YAP VE TOKEN AL
+-------------------------------------------------------------------------------
+POST /api/v1/Auth/login tikla
+"Try it out" butonuna tikla
+
+Request body'ye yaz:
+{
+  "userName": "admin",
+  "password": "your_password"
+}
+
+"Execute" tikla
+Response'taki token'i kopyala
+
+
+3. AUTHORIZE ET
+-------------------------------------------------------------------------------
+Sag ustteki "Authorize" butonuna tikla
+"Bearer " yaz ve token'i yapisir (ornek):
+Bearer eyJhbGciOiJIUzI1NiIs...
+
+"Authorize" tikla
+"Close" tikla
+
+
+4. PROTECTED ENDPOINT TEST ET
+-------------------------------------------------------------------------------
+Artik kilit simgeli endpoint'leri test edebilirsin!
+
+Ornek: Yeni post olustur
+POST /api/v1/Posts tikla
+"Try it out" tikla
+Request body'yi doldur
+"Execute" tikla
+
+
+5. SONUCLARI GOR
+-------------------------------------------------------------------------------
+Response asagida gorunur:
+- Status code (200, 201, 400, vb)
+- Response body (JSON)
+- Headers
+
+Curl komutu da gorunur (kopyalanabilir)
+
+
+===============================================================================
+                           SWAGGER EXPORT
+===============================================================================
+
+POSTMAN'E IMPORT ET
+-------------------------------------------------------------------------------
+1. Swagger JSON indir:
+   https://localhost:7XXX/swagger/v1/swagger.json
+   (Sag tik -> Save As -> swagger.json)
+
+2. Postman ac -> Import -> File -> swagger.json sec
+
+3. Environment variables olustur:
+   baseUrl: https://localhost:7001
+   token: (login sonrasi buraya yapisir)
+
+4. Request'lerde kullan:
+   {{baseUrl}}/api/v1/Posts
+   Authorization: Bearer {{token}}
+
+
+===============================================================================
+                          SIKCA SORULAN SORULAR
+===============================================================================
+
+Q: Swagger sadece development'ta mi acik?
+A: Evet. Production'da kapali.
+
+Q: Token ne kadar sure gecerli?
+A: Default 60 dakika (development), 30 dakika (production)
+
+Q: Rate limit var mi?
+A: Evet. Genel: 100 istek/dakika, Auth: 10 istek/dakika
+
+Q: CORS hatasi aliyorum?
+A: Development'ta full acik. Production'da backend'ci whitelist eklemeli.
+
+Q: Swagger'da dosya yukleyebilir miyim?
+A: Evet. POST /api/v1/Media/upload endpoint'inde "Choose File" butonu var.
+
+
+===============================================================================
+                              ENDPOINT OZETI
+===============================================================================
+
+Public (Token gerektirmez):
+- POST /api/v1/Auth/login
+- POST /api/v1/Auth/register
+- GET  /api/v1/Posts
+- GET  /api/v1/Posts/{id}
+- GET  /api/v1/Categories/tree
+- GET  /api/v1/Tags
+- GET  /health
+
+Protected (Token gerektirir):
+- POST /api/v1/Posts
+- PUT  /api/v1/Posts/{id}
+- DELETE /api/v1/Posts/{id}
+- POST /api/v1/Media/upload
+- Diger tum POST/PUT/DELETE endpoint'leri
+
+
+===============================================================================
+                         FRONTEND DEVELOPER NOTLARI
+===============================================================================
+
+Base URL: https://localhost:7XXX
+API Version: v1
+Response Format: JSON
+
+Her Response:
+{
+  "succeeded": true/false,
+  "data": { ... },
+  "errors": ["error1", "error2"]
+}
+
+Authentication Header:
+Authorization: Bearer {token}
+
+Pagination:
+?page=1&pageSize=10
+
+Detayli bilgi: docs/API-DOCUMENTATION-GUIDE.txt
+
+
+===============================================================================
+

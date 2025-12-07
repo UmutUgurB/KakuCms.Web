@@ -1,0 +1,590 @@
+===============================================================================
+                    KAKUCMS DOCKER DEPLOYMENT REHBERI
+              Docker ile Production'a Cikma ve Hosting Secenekleri
+===============================================================================
+
+ICINDEKILER
+===============================================================================
+1. Proje Durumu ve Eksikler
+2. Docker Yapilandirmasi
+3. Lokal Docker Test
+4. Hosting Secenekleri ve Maliyetler
+5. Her Platform Icin Deployment Adimlari
+6. Production Checklist
+7. Troubleshooting
+
+
+1. PROJE DURUMU VE EKSIKLER
+===============================================================================
+
+MEVCUT DURUM:
+-------------------------------------------------------------------------------
++ Clean Architecture yapisi
++ CQRS pattern
++ JWT Authentication
++ Rate Limiting
++ Health Checks
++ API Versioning
++ Global Exception Handling
++ Serilog logging
++ Unit test yapisi
+
+EKSIKLER (Duzeltildi):
+-------------------------------------------------------------------------------
++ Dockerfile eklendi
++ docker-compose.yml eklendi
++ .dockerignore eklendi
++ Static files middleware eklendi
++ CORS production icin guvenli hale getirildi
++ Database migration otomatik calisiyor
++ Production appsettings guncellendi
+
+YAPILMASI GEREKENLER:
+-------------------------------------------------------------------------------
+[ ] wwwroot/uploads klasoru olustur (media files icin)
+[ ] JWT Key production icin environment variable'a tasi
+[ ] Connection string production icin environment variable'a tasi
+[ ] CORS AllowedOrigins production domain'leriyle guncelle
+[ ] Domain name satin al
+[ ] SSL sertifikasi hazirla
+[ ] Backup stratejisi belirle
+
+
+2. DOCKER YAPILANDIRMASI
+===============================================================================
+
+OLUSTURULAN DOSYALAR:
+-------------------------------------------------------------------------------
+- Dockerfile: Multi-stage build ile optimize edilmis image
+- docker-compose.yml: API + SQL Server container'lari
+- .dockerignore: Build context'ten gereksiz dosyalari cikarir
+
+DOCKERFILE OZELLIKLERI:
+-------------------------------------------------------------------------------
+- Multi-stage build (kucuk image boyutu)
+- .NET 8.0 runtime
+- wwwroot/uploads ve logs klasorleri otomatik olusturulur
+- Port 8080 expose edilir
+
+DOCKER-COMPOSE OZELLIKLERI:
+-------------------------------------------------------------------------------
+- SQL Server 2022 container
+- Health check ile database hazir olana kadar bekler
+- Volume'ler ile data persistence
+- Network izolasyonu
+- Environment variables ile yapilandirma
+
+
+3. LOKAL DOCKER TEST
+===============================================================================
+
+ADIM 1: PROJE KOKUNDE CALISTIR
+-------------------------------------------------------------------------------
+cd C:\Users\umutu\source\repos\KakuCms.Web
+
+ADIM 2: DOCKER IMAGE BUILD ET
+-------------------------------------------------------------------------------
+docker-compose build
+
+ADIM 3: CONTAINER'LARI BASLAT
+-------------------------------------------------------------------------------
+docker-compose up -d
+
+ADIM 4: LOGLARI IZLE
+-------------------------------------------------------------------------------
+docker-compose logs -f api
+
+ADIM 5: TEST ET
+-------------------------------------------------------------------------------
+- API: http://localhost:8080/health
+- Swagger: http://localhost:8080/swagger (development'ta)
+- Database: localhost:1433
+
+ADIM 6: DURDUR
+-------------------------------------------------------------------------------
+docker-compose down
+
+ADIM 7: VOLUME'LERI SIL (tum data silinir)
+-------------------------------------------------------------------------------
+docker-compose down -v
+
+
+4. HOSTING SECENEKLERI VE MALIYETLER
+===============================================================================
+
+SECENEK A: HETZNER CLOUD (EN UCUZ - ONERILEN)
+-------------------------------------------------------------------------------
+MALIYET:
+  CX11 (1 vCPU, 2GB RAM):    4 EUR/ay (~$4.5/ay)
+  CX21 (2 vCPU, 4GB RAM):    6 EUR/ay (~$6.5/ay)
+  CX31 (2 vCPU, 8GB RAM):    12 EUR/ay (~$13/ay)
+
+AVANTAJLARI:
+  + Cok ucuz
+  + Hizli SSD
+  + Avrupa lokasyonlari (Turkiye'ye yakin)
+  + Root erisim
+  + Docker destegi
+  + Kolay yonetim paneli
+
+DEZAVANTAJLARI:
+  - Manuel setup gerekir
+  - SSL sertifikasi manuel kurulur
+
+KULLANIM:
+  - Kucuk-orta projeler icin ideal
+  - Trafik: 1000-10000 kullanici/ay
+
+WEBSITE: https://www.hetzner.com/cloud
+
+
+SECENEK B: DIGITALOCEAN (POPULER)
+-------------------------------------------------------------------------------
+MALIYET:
+  Basic Droplet (1 vCPU, 1GB):   $6/ay
+  Basic Droplet (1 vCPU, 2GB):   $12/ay
+  Basic Droplet (2 vCPU, 4GB):   $24/ay
+
+AVANTAJLARI:
+  + Kolay yonetim
+  + Iyi dokumantasyon
+  + Docker destegi
+  + One-click apps
+
+DEZAVANTAJLARI:
+  - Hetzner'dan daha pahali
+  - SSL manuel kurulur
+
+WEBSITE: https://www.digitalocean.com
+
+
+SECENEK C: RAILWAY (KOLAY - YENI BASLAYANLAR ICIN)
+-------------------------------------------------------------------------------
+MALIYET:
+  Hobby Plan: $5/ay
+  Pro Plan: $20/ay
+
+AVANTAJLARI:
+  + Cok kolay deployment (Git push ile)
+  + Otomatik SSL
+  + Database dahil
+  + CI/CD dahil
+  + Monitoring dahil
+
+DEZAVANTAJLARI:
+  - Daha pahali
+  - Daha az kontrol
+
+WEBSITE: https://railway.app
+
+
+SECENEK D: FLY.IO (UCUZ - MODERN)
+-------------------------------------------------------------------------------
+MALIYET:
+  Free Tier: 3 shared-cpu-1x VMs
+  Paid: $1.94/ay per VM
+
+AVANTAJLARI:
+  + Ucretsiz tier var
+  + Global edge network
+  + Otomatik SSL
+  + Docker destegi
+
+DEZAVANTAJLARI:
+  - Yeni platform (daha az dokumantasyon)
+  - Free tier sinirlamalari
+
+WEBSITE: https://fly.io
+
+
+SECENEK E: AZURE CONTAINER INSTANCES (MICROSOFT)
+-------------------------------------------------------------------------------
+MALIYET:
+  ~$0.01/saat = ~$7.2/ay (minimum)
+
+AVANTAJLARI:
+  + Microsoft ekosistemi
+  + Azure Blob Storage entegrasyonu
+  + Otomatik scaling
+
+DEZAVANTAJLARI:
+  - Daha pahali
+  - Karmasik yapilandirma
+
+WEBSITE: https://azure.microsoft.com
+
+
+SECENEK F: AWS ECS FARGATE (AMAZON)
+-------------------------------------------------------------------------------
+MALIYET:
+  ~$15-30/ay (minimum)
+
+AVANTAJLARI:
+  + AWS ekosistemi
+  + S3 entegrasyonu
+  + Otomatik scaling
+
+DEZAVANTAJLARI:
+  - En pahali
+  - Cok karmasik
+
+WEBSITE: https://aws.amazon.com
+
+
+ONERI:
+-------------------------------------------------------------------------------
+Kucuk-Orta Proje: Hetzner Cloud (4-6 EUR/ay)
+Kolay Deployment: Railway ($5/ay)
+Ucretsiz Test: Fly.io (free tier)
+
+
+5. HER PLATFORM ICIN DEPLOYMENT ADIMLARI
+===============================================================================
+
+A. HETZNER CLOUD DEPLOYMENT
+-------------------------------------------------------------------------------
+
+ADIM 1: HETZNER HESABI AC
+1. https://www.hetzner.com/cloud
+2. Hesap olustur
+3. Payment method ekle
+
+ADIM 2: SERVER OLUSTUR
+1. Cloud Console -> Add Server
+2. Image: Ubuntu 22.04
+3. Type: CX21 (2 vCPU, 4GB RAM) - 6 EUR/ay
+4. Location: Nuremberg (Turkiye'ye yakin)
+5. SSH Key ekle (opsiyonel)
+6. Create & Buy Now
+
+ADIM 3: SERVER'A BAGLAN
+Windows PowerShell:
+ssh root@YOUR_SERVER_IP
+
+ADIM 4: DOCKER KUR
+apt update
+apt install -y docker.io docker-compose
+systemctl enable docker
+systemctl start docker
+
+ADIM 5: PROJE DOSYALARINI YUKLE
+Yontem 1: Git ile (onerilen)
+apt install -y git
+git clone YOUR_REPO_URL
+cd KakuCms.Web
+
+Yontem 2: SCP ile
+scp -r . root@YOUR_SERVER_IP:/opt/kakucms
+
+ADIM 6: ENVIRONMENT VARIABLES AYARLA
+.env dosyasi olustur:
+nano .env
+
+Icerik:
+JWT_KEY=your-super-secret-256-bit-key-here-min-32-chars
+DB_PASSWORD=YourStrong@Password123
+
+ADIM 7: DOCKER-COMPOSE GUNCELLE
+docker-compose.yml'de environment variables kullan:
+environment:
+  - Jwt__Key=${JWT_KEY}
+  - ConnectionStrings__DefaultConnection=Server=db;Database=KakuCmsDB;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True
+
+ADIM 8: BUILD VE CALISTIR
+docker-compose build
+docker-compose up -d
+
+ADIM 9: NGINX REVERSE PROXY KUR (opsiyonel ama onerilen)
+apt install -y nginx
+nano /etc/nginx/sites-available/kakucms
+
+Icerik:
+server {
+    listen 80;
+    server_name api.yourdomain.com;
+
+    location / {
+        proxy_pass http://localhost:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection keep-alive;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+ln -s /etc/nginx/sites-available/kakucms /etc/nginx/sites-enabled/
+nginx -t
+systemctl reload nginx
+
+ADIM 10: SSL SERTIFIKASI (LET'S ENCRYPT)
+apt install -y certbot python3-certbot-nginx
+certbot --nginx -d api.yourdomain.com
+
+ADIM 11: FIREWALL AYARLA
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable
+
+TOPLAM MALIYET: 6 EUR/ay + Domain (~10 EUR/yil)
+
+
+B. RAILWAY DEPLOYMENT (EN KOLAY)
+-------------------------------------------------------------------------------
+
+ADIM 1: RAILWAY HESABI AC
+1. https://railway.app
+2. GitHub ile giris yap
+
+ADIM 2: YENI PROJE OLUSTUR
+1. New Project -> Deploy from GitHub repo
+2. Repository sec
+3. Railway otomatik Dockerfile'i bulur
+
+ADIM 3: DATABASE EKLE
+1. New -> Database -> Add PostgreSQL (veya MySQL)
+2. Railway otomatik connection string'i environment variable'a ekler
+
+ADIM 4: ENVIRONMENT VARIABLES AYARLA
+Project -> Variables:
+- JWT_KEY=your-secret-key
+- ASPNETCORE_ENVIRONMENT=Production
+- ConnectionStrings__DefaultConnection=[Railway otomatik ekler]
+
+ADIM 5: DEPLOY
+Railway otomatik deploy eder. Domain otomatik verilir:
+https://yourproject.up.railway.app
+
+ADIM 6: CUSTOM DOMAIN EKLE
+Settings -> Domains -> Add Custom Domain
+DNS'te CNAME kaydi ekle
+
+TOPLAM MALIYET: $5/ay + Domain
+
+
+C. FLY.IO DEPLOYMENT
+-------------------------------------------------------------------------------
+
+ADIM 1: FLY CLI KUR
+Windows:
+iwr https://fly.io/install.ps1 -useb | iex
+
+ADIM 2: FLY HESABI AC
+fly auth signup
+
+ADIM 3: PROJE INIT
+fly launch
+- App name: kakucms-api
+- Region: iad (Washington) veya fra (Frankfurt)
+- PostgreSQL: Yes
+
+ADIM 4: FLY.TOML OLUSTUR
+fly.toml dosyasi otomatik olusturulur. Guncelle:
+
+[env]
+  ASPNETCORE_ENVIRONMENT = "Production"
+  JWT_KEY = "your-secret-key"
+
+ADIM 5: SECRETS AYARLA
+fly secrets set JWT_KEY=your-secret-key
+
+ADIM 6: DEPLOY
+fly deploy
+
+ADIM 7: DATABASE BAGLA
+fly postgres connect
+fly postgres attach -a YOUR_DB_NAME
+
+TOPLAM MALIYET: Ucretsiz (free tier) veya $1.94/ay
+
+
+D. DIGITALOCEAN DEPLOYMENT
+-------------------------------------------------------------------------------
+
+Hetzner ile ayni adimlar, sadece:
+- Droplet olustur (Ubuntu 22.04)
+- Docker kur
+- docker-compose ile calistir
+
+TOPLAM MALIYET: $12-24/ay
+
+
+6. PRODUCTION CHECKLIST
+===============================================================================
+
+DEPLOYMENT ONCESI:
+-------------------------------------------------------------------------------
+[ ] JWT Key environment variable'a tasindi
+[ ] Connection string environment variable'a tasindi
+[ ] CORS AllowedOrigins production domain'leriyle guncellendi
+[ ] appsettings.Production.json kontrol edildi
+[ ] wwwroot/uploads klasoru olusturuldu
+[ ] Database backup stratejisi belirlendi
+[ ] Domain name satin alindi
+[ ] SSL sertifikasi hazir
+
+DEPLOYMENT SONRASI:
+-------------------------------------------------------------------------------
+[ ] Health check endpoint calisiyor (/health)
+[ ] API endpoint'leri erisilebilir
+[ ] Authentication calisiyor
+[ ] Media upload calisiyor
+[ ] Database migration basarili
+[ ] Logs yaziliyor
+[ ] Rate limiting aktif
+[ ] HTTPS calisiyor
+
+MONITORING:
+-------------------------------------------------------------------------------
+[ ] Log dosyalari kontrol ediliyor
+[ ] Database backup aliniyor
+[ ] Disk kullanimi izleniyor
+[ ] Memory kullanimi izleniyor
+[ ] CPU kullanimi izleniyor
+
+
+7. TROUBLESHOOTING
+===============================================================================
+
+SORUN: Container baslamiyor
+COZUM:
+docker-compose logs api
+docker-compose ps
+docker-compose restart api
+
+SORUN: Database baglanamiyor
+COZUM:
+- Connection string kontrol et
+- Database container calisiyor mu: docker-compose ps db
+- Database loglari: docker-compose logs db
+- Health check: docker-compose exec db /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P YourStrong@Password123 -Q "SELECT 1"
+
+SORUN: Media files kaydedilmiyor
+COZUM:
+- wwwroot/uploads klasoru var mi?
+- Write permission var mi?
+- Volume mount dogru mu?
+
+SORUN: CORS hatasi
+COZUM:
+- appsettings.Production.json'da AllowedOrigins guncelle
+- Program.cs'de CORS policy kontrol et
+
+SORUN: JWT token calismiyor
+COZUM:
+- JWT Key environment variable set edildi mi?
+- JWT Key en az 32 karakter mi?
+- Token expiration kontrol et
+
+SORUN: Rate limiting cok agresif
+COZUM:
+- appsettings.Production.json'da IpRateLimiting kurallari guncelle
+- Limit degerlerini artir
+
+
+8. BACKUP STRATEJISI
+===============================================================================
+
+DATABASE BACKUP:
+-------------------------------------------------------------------------------
+Hetzner/DigitalOcean:
+1. Cron job olustur:
+crontab -e
+
+2. Gunluk backup:
+0 2 * * * docker exec kakucms-db /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P YourStrong@Password123 -Q "BACKUP DATABASE KakuCmsDB TO DISK='/var/opt/mssql/backup/KakuCmsDB_$(date +\%Y\%m\%d).bak'"
+
+3. Backup dosyalarini harici storage'a yukle (S3, Azure Blob, etc.)
+
+MEDIA FILES BACKUP:
+-------------------------------------------------------------------------------
+1. wwwroot/uploads klasorunu yedekle:
+tar -czf backup-uploads-$(date +%Y%m%d).tar.gz wwwroot/uploads/
+
+2. Harici storage'a yukle
+
+
+9. PERFORMANS OPTIMIZASYONLARI
+===============================================================================
+
+DATABASE:
+-------------------------------------------------------------------------------
+- Connection pooling aktif
+- Index'ler optimize edilmis
+- Query'ler optimize edilmis
+
+API:
+-------------------------------------------------------------------------------
+- Response compression aktif
+- Caching stratejisi (Redis eklenebilir)
+- CDN kullanimi (media files icin)
+
+DOCKER:
+-------------------------------------------------------------------------------
+- Multi-stage build (kucuk image)
+- .dockerignore ile gereksiz dosyalar cikarildi
+- Health checks ile otomatik restart
+
+
+10. GUVENLIK ONLEMLERI
+===============================================================================
+
+YAPILMASI GEREKENLER:
+-------------------------------------------------------------------------------
+[ ] JWT Key strong ve random
+[ ] Database password strong
+[ ] HTTPS zorunlu
+[ ] CORS sadece gerekli domain'ler
+[ ] Rate limiting aktif
+[ ] Input validation aktif
+[ ] SQL injection korumasi (EF Core ile otomatik)
+[ ] XSS korumasi
+[ ] CSRF korumasi (API'de genelde gerekmez)
+[ ] Security headers ekle (HSTS, X-Frame-Options, etc.)
+
+
+11. CI/CD SETUP (OPSIYONEL)
+-------------------------------------------------------------------------------
+
+GITHUB ACTIONS:
+-------------------------------------------------------------------------------
+.github/workflows/deploy.yml olustur:
+
+name: Deploy to Production
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Deploy to server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            cd /opt/kakucms
+            git pull
+            docker-compose build
+            docker-compose up -d
+
+
+SON NOTLAR
+===============================================================================
+- Production'da mutlaka environment variables kullan
+- Hassas bilgileri asla kod'a commit etme
+- Regular backup al
+- Monitoring kur
+- Log dosyalarini duzenli kontrol et
+- Security updates'i takip et
+
+IYI SANSILAR!
+
